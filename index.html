@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全面战争模拟器 · 网站导航</title>
+<style>
+  :root{
+    --bg:#0a0f14;--panel:#111a22;--line:#233241;--txt:#d8e4ee;--dim:#7f95a8;
+    --gold:#d4a94a;--cyan:#64c8e6;--green:#6cc79a;--blue:#7aa7e0;--orange:#e0a060;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;background:
+      radial-gradient(1200px 600px at 50% -10%,#182835 0%,transparent 60%),
+      var(--bg);
+    color:var(--txt);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:36px 18px;
+  }
+  header{text-align:center;margin-bottom:34px}
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:.28em;color:var(--gold);
+    border:1px solid rgba(212,169,74,.45);border-radius:999px;padding:5px 16px;margin-bottom:14px;
+  }
+  h1{font-size:clamp(24px,4vw,40px);letter-spacing:.08em;font-weight:700}
+  h1 span{color:var(--gold)}
+  header p{margin-top:10px;color:var(--dim);font-size:14px;letter-spacing:.06em}
+  .grid{
+    width:100%;max-width:980px;display:flex;flex-wrap:wrap;justify-content:center;gap:16px;
+  }
+  a.card{
+    position:relative;display:flex;align-items:center;gap:16px;flex:0 1 calc(33.333% - 11px);min-width:270px;
+    padding:20px 20px;border-radius:14px;text-decoration:none;color:var(--txt);
+    background:linear-gradient(150deg,var(--panel),#0c141b);
+    border:1px solid var(--line);
+    transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+  }
+  a.card:hover,a.card:focus-visible{
+    transform:translateY(-3px);outline:none;
+    border-color:var(--accent,var(--gold));
+    box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 0 1px var(--accent,var(--gold)) inset;
+  }
+  .ico{
+    flex:0 0 52px;height:52px;border-radius:12px;display:grid;place-items:center;
+    background:rgba(255,255,255,.04);color:var(--accent,var(--gold));
+    border:1px solid var(--accent,var(--gold));
+  }
+  .ico svg{width:27px;height:27px;display:block}
+  .meta{flex:1;min-width:0}
+  .meta strong{display:block;font-size:17px;letter-spacing:.04em;margin-bottom:5px}
+  .meta small{display:block;color:var(--dim);font-size:13px;line-height:1.5}
+  .arrow{color:var(--accent,var(--gold));font-size:20px;opacity:.75;transition:transform .16s}
+  a.card:hover .arrow{transform:translateX(3px)}
+  a.c2d{--accent:var(--gold)}
+  a.c3d{--accent:var(--cyan)}
+  a.cair{--accent:var(--blue)}
+  a.cnavy{--accent:var(--green)}
+  a.cdl{--accent:var(--orange)}
+  footer{margin-top:34px;color:#4d6275;font-size:12px;letter-spacing:.05em;text-align:center}
+  @media (max-width:560px){
+    a.card{padding:16px}
+    .ico{flex-basis:46px;height:46px;font-size:22px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">WORLD WAR SIMULATOR</div>
+  <h1>全面战争模拟器 <span>· 网站导航</span></h1>
+  <p>选择要进入的页面，点击按钮直接打开</p>
+</header>
+
+<main class="grid">
+  <a class="card c2d" href="https://a58ebd1384e9c7f5e.app.workbuddy.host/?sharecode=IXMGEFVDR6" target="_blank" rel="noopener">
+    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg></div>
+    <div class="meta">
+      <strong>全面战争模拟器</strong>
+      <small>经典 2D 战略地图版，沙盘推演与外交内战</small>
+    </div>
+    <div class="arrow">→</div>
+  </a>
+
+  <a class="card c3d" href="https://a58ebd1384e9c7f5e.app.workbuddy.host/3d/?sharecode=IXMGEFVDR6" target="_blank" rel="noopener">
+    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l8 4.5v10l-8 4.5-8-4.5V7z"/><path d="M4 7l8 4.5L20 7M12 11.5v10"/></svg></div>
+    <div class="meta">
+      <strong>3D 兵种版</strong>
+      <small>全面战争模拟器 3D 版 · 立体兵种建模，陆空海三军视图</small>
+    </div>
+    <div class="arrow">→</div>
+  </a>
+
+  <a class="card cair" href="https://a10cd973744c3df9f.app.workbuddy.host/?sharecode=JWWESD6UEF" target="_blank" rel="noopener">
+    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12l-8-1.6V5.2a1.4 1.4 0 0 0-2.8 0v5.2L3 12l3.2 1.8L7 18l3-1.5 2 3.5 2-3.5 3 1.5-.2-4.2z"/></svg></div>
+    <div class="meta">
+      <strong>狗斗热线</strong>
+      <small>3D 空战格斗 · 空中缠斗体验，随时进入战机驾驶舱</small>
+    </div>
+    <div class="arrow">→</div>
+  </a>
+
+  <a class="card cnavy" href="https://a62f9e7b32983c9f6.app.workbuddy.host/?sharecode=NEDZGGT3ER" target="_blank" rel="noopener">
+    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16l2-5h14l2 5"/><path d="M6 11V7h5v4M13 11V8h4v3"/><path d="M2.5 19c2 1.4 4 1.4 6 0 2 1.4 4 1.4 6 0 2 1.4 4 1.4 7 0"/></svg></div>
+    <div class="meta">
+      <strong>怒海争锋</strong>
+      <small>3D 现代海战 · 驱逐舰与航母编队对决</small>
+    </div>
+    <div class="arrow">→</div>
+  </a>
+
+  <a class="card cdl" href="https://a0ce47ac7fcb2b770.app.workbuddy.host/?sharecode=URGPL5NZPH" target="_blank" rel="noopener">
+    <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 18v2.5h16V18"/></svg></div>
+    <div class="meta">
+      <strong>文件下载站</strong>
+      <small>下载游戏相关文件与离线版本</small>
+    </div>
+    <div class="arrow">→</div>
+  </a>
+</main>
+
+<footer>点击任意按钮在新标签页打开对应网站</footer>
+</body>
+</html>
