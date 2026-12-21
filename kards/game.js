@@ -7,7 +7,7 @@ const RTYPE=['','标准','限定','特殊','精英'];
 const UT={inf:'步兵',tank:'坦克',art:'炮兵',fighter:'战斗机',bomber:'轰炸机',order:'指令',counter:'反制'};
 const UICON={inf:'🪖',tank:'🛡️',art:'💣',fighter:'✈️',bomber:'💣',order:'📜',counter:'🚫'};
 const KABIL={blitz:'闪击',guard:'守护',smokescreen:'烟幕',fury:'奋战',ambush:'伏击',shock:'冲击',heavyArmor1:'重甲1',heavyArmor2:'重甲2',heavyArmor3:'重甲3',bond:'羁绊',alpine:'山地',covert:'隐蔽',mobilize:'动员',salvage:'收缴',intel1:'情报',intel2:'情报',intel3:'情报',pincer:'钳击'};
-const NEUTRAL_IMPS=['Cu','Fx','Fw','Fv','Bd','Fy'];
+const NEUTRAL_IMPS=['Fv','Fw','Fx']; // 官方动员三选一：中立卫兵(1/4守护)、中立部队(2/3闪击)、中立营(4/4)
 const GROUND=new Set(['inf','tank','art']);
 const AIR=new Set(['fighter','bomber']);
 const isGround=u=>GROUND.has(u.t);
@@ -420,7 +420,7 @@ function cleanupDead(){
 }
 function dmgHQ(side,dmg,sel){const victim=side===G.P?'player':'enemy';const hc=fireEvent(other(victim),'hqDamage',{dmg});if(hc&&hc.cancelled)return;if(side.hqImmune){toast('🛡 总部处于免疫状态');sfx('error');return}side.hq-=dmg;const el=$(sel);if(el){hitFX(el);boom(el,'💥');const p=centerOf(el);floatNum(p.x,p.y,'-'+dmg,'#ff5b4a')}sfx('hit')}
 function hitUnit(el,dmg,color){if(el){boom(el,'💥');const p=centerOf(el);floatNum(p.x,p.y,'-'+dmg,color)}}
-function applyDamage(u,dmg){if(immuneUnit(u)){log(u.n+'：免疫，不受伤害');toast('🛡 免疫');return}u.curD-=dmg;if(u.mobActive&&dmg>0){u.mobActive=false;if(u.suppressed===false&&hasAb(u,'mobilize'))log(u.n+'：受伤，失去动员')}}
+function applyDamage(u,dmg){if(immuneUnit(u)){log(u.n+'：免疫，不受伤害');toast('🛡 免疫');return}u.curD-=dmg;/* 新版动员：受伤不失去动员 */}
 
 /* ============ 攻击合法性 ============ */
 // 目标是否在敌方支援线（含总部）
@@ -692,7 +692,7 @@ function badgesHTML(u){
   const b=[];
   if(u.suppressed)b.push('<span class="badge suppress" title="抑制：失去所有词条与加成，数值复位">抑</span>');
   if(u.pinned)b.push('<span class="badge pin" title="压制：不能移动或攻击">压</span>');
-  if(u.mobActive&&!u.suppressed)b.push('<span class="badge mobilize" title="动员：回合开始+1+1，受伤后失去">动</span>');
+  if(u.mobActive&&!u.suppressed)b.push('<span class="badge mobilize" title="动员：你的回合开始时从3张中立单位选1张加入手牌，然后移除动员">动</span>');
   if(u.shockPending&&!u.suppressed)b.push('<span class="badge shock" title="冲击：首次攻击不反击">冲</span>');
   if(hasAb(u,'guard'))b.push('<span class="badge guard" title="守护：保护相邻单位">守</span>');
   if(u.veteran)b.push('<span class="badge veteran" title="老兵：已升级">★</span>');
@@ -797,7 +797,7 @@ function helpPanel(){
     • <b>守护</b>：相邻单位不受炮兵/轰炸机以外单位攻击，可守护总部　• <b>重甲X</b>：被单位攻击减伤X<br>
     • <b>冲击</b>：首次攻击不反击　• <b>烟幕</b>：自身移动/攻击前无法被单位攻击<br>
     • <b>伏击</b>：每回合首次被攻击时先反击　• <b>钳击/羁绊/山地</b>：与其他单位联动获得加成<br>
-    • <b>动员</b>：回合开始+1+1，受伤后失去　• <b>收缴</b>：击杀敌方单位获得弱化复制<br>
+    • <b>动员</b>：你的回合开始时从3张中立单位选1张加入手牌，然后移除动员（新版）　• <b>收缴</b>：击杀敌方单位获得弱化复制<br>
     • <b>修复/完全修复</b>：单位数据重置为全新（词条恢复、数值回牌面、清抑制/压制），保留加成<br>
     • <b>抑制</b>：失去所有词条/加成、数值复位（回手解除）　• <b>压制</b>：不能移动/攻击，下回合解除　• <b>免疫</b>：不受伤害<br>
     • <b>亡计/部署</b>：被消灭/部署时触发　• <b>隐蔽/情报/流亡/协力</b>等按卡面文本触发<br><br>

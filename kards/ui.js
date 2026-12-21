@@ -125,7 +125,11 @@ function badgesHTML(u){
   if(u.pinned)b.push('<span class="badge pin" title="压制：不能移动或攻击">压</span>');
   if(u.mobActive&&!u.suppressed)b.push('<span class="badge mobilize" title="动员：回合开始+1+1，受伤后失去">动</span>');
   if(u.shockPending&&!u.suppressed)b.push('<span class="badge shock" title="冲击：首次攻击不反击">冲</span>');
-  if(hasAb(u,'guard'))b.push('<span class="badge guard" title="守护：保护相邻单位">守</span>');
+  if(hasAb(u,'guard'))b.push('<span class="badge guard" title="守护：保护相邻单位和总部（炮兵/轰炸机可绕过）">守</span>');
+  if(hasAb(u,'smokescreen'))b.push('<span class="badge smoke" title="烟幕：无法被敌方单位攻击（指令仍可指向）；移动或攻击后失去">烟</span>');
+  if(u.covert&&!u.revealed)b.push('<span class="badge covert" title="隐蔽：对敌方隐匿且无法被指向，揭示/攻击/被攻击后解除">隐</span>');
+  if(hasAb(u,'ambush')&&!u.ambushUsed)b.push('<span class="badge ambush" title="伏击：每回合首次被攻击时先攻">伏</span>');
+  if(hasAb(u,'fury'))b.push('<span class="badge fury" title="奋战：每回合可攻击 2 次">奋</span>');
   if(u.veteran)b.push('<span class="badge veteran" title="老兵：已升级">★</span>');
   return b.length?`<div class="badges">${b.join('')}</div>`:'';
 }
@@ -160,10 +164,15 @@ function fanHand(cards,el,enemy){
   el.innerHTML='';
   if(!el)return;
   if(enemy){
-    const rev=(G&&G.P)?Math.min(G.P.intel||0,cards.length):0;
-    cards.forEach((c,i)=>{
-      if(i<rev){el.insertAdjacentHTML('beforeend',cardHTML(c,false));}
-      else{el.insertAdjacentHTML('beforeend',cardBackHTML());}
+    // 情报：只显示被标记为“明牌”（knownTo 含 player）的敌方手牌，其余为卡背
+    cards.forEach(c=>{
+      if((c.knownTo||[]).includes('player')){
+        el.insertAdjacentHTML('beforeend',cardHTML(c,false));
+        const last=el.lastElementChild;
+        if(last){last.classList.add('known');last.insertAdjacentHTML('beforeend','<span class="known-tag">明牌</span>');}
+      }else{
+        el.insertAdjacentHTML('beforeend',cardBackHTML());
+      }
     });
     const nodes=[...el.children],n=nodes.length,mid=(n-1)/2;
     nodes.forEach((node,i)=>{
@@ -289,7 +298,10 @@ function showTip(c,e){
   if(c.pinned)chips+='<span class="chip danger">压制</span>';
   if(c.veteran)chips+='<span class="chip">老兵 ★</span>';
   if(c.mobActive&&!c.suppressed)chips+='<span class="chip">动员中</span>';
-  if(c.shockPending&&!c.suppressed)chips+='<span class="chip">冲击</span>';
+  if(c.shockPending&&!c.suppressed)chips+='<span class="chip">冲击（首次攻击无反击）</span>';
+  if(c.covert&&!c.revealed)chips+='<span class="chip">隐蔽中 · '+(c.covertTurns||0)+' 回合</span>';
+  if((c.knownTo||[]).includes('player')&&c.owner==='enemy')chips+='<span class="chip">明牌（我方已知）</span>';
+  if((c.knownTo||[]).includes('enemy')&&c.owner==='player')chips+='<span class="chip">明牌（敌方已知）</span>';
   if(isUnit&&c.tired&&!c.deployTired)chips+='<span class="chip">本回合已行动</span>';
   const ri=_RNUM[c.r]||1;
   const meta=`${flagSVG(c.f||1)}<span>${NATIONS[c.f]||''}</span><span>·</span><span>${UT[c.t]||''}</span>${isUnit?`<span>·</span><span>${a} / ${d}</span><span>· ⚡${effOp(c)}</span>`:''}<span>·</span><span>${c.c} 指挥点</span><span>·</span><span style="color:${RARITY[ri-1]||'#bbb'}">${RTYPE[ri]||''}</span>`;
@@ -360,24 +372,112 @@ function mainMenu(){
 }
 
 /* ---------- 玩法说明 ---------- */
+function _mechStats(){
+  const T=c=>String(c.e||'').replace(/\\r\\n|\r|\n/g,'。');
+  const S=c=>String(c.n||'')+'|'+T(c);
+  const cnt=re=>DB.filter(c=>re.test(T(c))).length;
+  const cntAll=re=>DB.filter(c=>re.test(S(c))).length;
+  const bcnt=k=>DB.filter(c=>(c.b||[]).includes(k)).length;
+  const tcnt=t=>DB.filter(c=>c.t===t).length;
+  return {
+    t:{inf:tcnt('inf'),tank:tcnt('tank'),fighter:tcnt('fighter'),bomber:tcnt('bomber'),art:tcnt('art'),order:tcnt('order'),counter:tcnt('counter')},
+    k:{blitz:bcnt('blitz'),guard:bcnt('guard'),smokescreen:bcnt('smokescreen'),fury:bcnt('fury'),ambush:bcnt('ambush'),shock:bcnt('shock'),
+       ha1:bcnt('heavyArmor1'),ha2:bcnt('heavyArmor2'),ha3:bcnt('heavyArmor3'),bond:bcnt('bond'),alpine:bcnt('alpine'),pincer:bcnt('pincer'),
+       mobilize:bcnt('mobilize'),intel1:bcnt('intel1'),intel2:bcnt('intel2'),intel3:bcnt('intel3'),covert:bcnt('covert'),salvage:bcnt('salvage')},
+    m:{spawnable:DB.filter(c=>c.x==='OnlySpawnable').length,
+       deploy:cnt(/部署/),summon:cnt(/召集/),death:cnt(/亡计/),veteran:cntAll(/老兵/),choose:cnt(/抉择/),advance:cnt(/进军|移至前线/),
+       copy:cnt(/复制/),repair:cnt(/修复/),reveal:cnt(/揭示/),known:cnt(/明牌/),shockTxt:cnt(/冲击/),retreat:cnt(/撤退/),
+       navy:cnt(/海军/),airborne:cnt(/空降/),amphib:cnt(/两栖/),bond:cnt(/协力|协同/),commando:cntAll(/突击队/),intel:cnt(/情报/),pincer:cnt(/钳击[：:]/)}
+  };
+}
 function helpPanel(){
+  const st=_mechStats();
   const card=(title,body)=>`<div class="help-card"><h3>${title}</h3>${body}</div>`;
+  const tbl=(head,rows,cls)=>`<table class="help-tbl ${cls||''}"><thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td${i===0?' class="hl"':''}>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const typeRows=[
+    ['步兵','infantry',st.t.inf,'地面单位；须进军前线后才能攻击敌方支援线（不能直接攻击总部）'],
+    ['坦克','tank',st.t.tank,'地面单位；每回合可移动 1 次并攻击 1 次（各付一次行动费）'],
+    ['战斗机','fighter',st.t.fighter,'空军；在支援阵线即可攻击任意敌方目标并直击总部；进攻不承受反击'],
+    ['轰炸机','bomber',st.t.bomber,'空军；在支援阵线即可攻击任意敌方目标并直击总部；进攻不承受反击；可绕过守护'],
+    ['炮兵','artillery',st.t.art,'远程陆军；在支援阵线即可攻击敌方单位（可绕过守护、进攻不承受反击）；须在前线才能攻击总部'],
+    ['指令','order',st.t.order,'一次性法术牌；支付后立即结算，可被敌方反制'],
+    ['反制','countermeasure',st.t.counter,'支付费用后置入反制区；在对手回合满足条件时自动触发并进入弃牌堆']
+  ].map(r=>[r[0],`<code>${r[1]}</code>`,r[2],r[3]]);
+  const kwRows=[
+    ['闪击','blitz',st.k.blitz,'部署当回合即可移动/攻击（只影响部署回合）'],
+    ['守护','guard',st.k.guard,'保护相邻非守护友军与总部：敌方单位须先攻击守护单位（炮兵、轰炸机可绕过）；守护单位不能具有烟幕'],
+    ['烟幕','smokescreen',st.k.smokescreen,'不能被敌方单位攻击，但<b>仍可被敌方指令指向与伤害</b>；移动或攻击后失去烟幕且不可恢复；守护/前线单位不能具有烟幕'],
+    ['奋战','fury',st.k.fury,'一回合可以攻击两次（第二次仍需支付行动费）。<b>不是“狂怒/受创加攻”</b>'],
+    ['伏击','ambush',st.k.ambush,'每回合第一次被攻击时先手造成伤害；若因此消灭攻击方，攻击方无法造成伤害。<b>不是“越过前线”</b>'],
+    ['冲击','shock',st.k.shock,'首次攻击时敌方不进行反击。<b>不是“抑制/震慑”</b>'],
+    ['重甲 1/2/3','heavyArmor',`${st.k.ha1} / ${st.k.ha2} / ${st.k.ha3}`,'被单位攻击时伤害减免 1/2/3；注明“也降低指令伤害”的卡牌同样减免指令伤害；最多重甲 3'],
+    ['协力','bond',st.k.bond,'从手牌打出协力牌时，若回合开始时未控制同国家的友方单位，己方总部受到 1 点士气伤害。<b>不是“羁绊联动+1+1”</b>'],
+    ['山地','alpine',st.k.alpine,'部署时，每有 1 个其他友方山地单位获得 +1/+1'],
+    ['钳击','pincer',st.k.pincer,'部署时选择 1 个友方单位配对；双方共享卡面上的“钳击：”效果，搭档离场则失去加成'],
+    ['动员','mobilize',st.k.mobilize,'己方回合开始 +1/+1；受到任意伤害后失去动员'],
+    ['情报 1/2/3','intel',`${st.k.intel1} / ${st.k.intel2} / ${st.k.intel3}`,'打出时揭示敌方随机 N 张手牌为“明牌”；情报多于敌方未知手牌时触发溢出效果'],
+    ['隐蔽','covert',st.k.covert,'部署后潜伏：敌方不可见且无法被指向；经过回合或被揭示/攻击/被攻击后翻开，结算“揭示：”效果'],
+    ['收缴','salvage',st.k.salvage,'己方回合中带收缴的单位消灭敌方单位时，将被消灭单位以 1/1、花费至多 3 的复制加入手牌']
+  ].map(r=>[r[0],`<code>${r[1]}</code>`,r[2],r[3]]);
+  const mechRows=[
+    ['部署','Deploy',st.m.deploy,'从手牌部署单位到支援阵线并结算“部署：”效果'],
+    ['召集 / 加入','Summon',st.m.summon,'由效果从卡组/手牌/场上直接生成或加入单位入场；不触发“部署”效果，但触发“召集时/加入时”'],
+    ['亡计','Last Words',st.m.death,'单位被消灭时触发，同时计入阵亡统计'],
+    ['老兵','Veteran',st.m.veteran,'满足卡面条件后升级为同名强化版（老兵版），保留当前加成并恢复状态'],
+    ['抉择','Choose',st.m.choose,'二选一效果；部分卡牌满足条件时“两项都触发”'],
+    ['进军','Advance',st.m.advance,'地面单位从支援阵线移至前线，支付行动费；敌方控制前线时不可进军'],
+    ['复制','Copy',st.m.copy,'生成卡牌副本（加入手牌/战场/卡组），并继承相应拷贝规则'],
+    ['修复 / 完全修复','Repair',st.m.repair,'恢复防御力；完全修复恢复满值并解除抑制/压制；带“无法被修复”的单位不受影响'],
+    ['揭示','Reveal',st.m.reveal,'翻开隐蔽单位并按其条件结算“揭示：”效果'],
+    ['明牌','Known card',st.m.known,'被情报公开的敌方手牌：显示真实卡面，并触发“使用明牌时”等相关效果'],
+    ['赋予冲击 / 冲击词条','Shock text',st.m.shockTxt,'效果文本中出现“获得冲击/失去冲击”等与「冲击」词条联动的卡牌'],
+    ['撤退','Retreat',st.m.retreat,'将单位撤回支援阵线或返回手牌；无法撤退的单位不受影响'],
+    ['海军','Naval',st.m.navy,'海军牌与海军协同效果（如卡组顶海军牌、海军花费/伤害联动）'],
+    ['协力文本 / 协同','Bond text',st.m.bond,'效果文本中与协力牌联动的卡牌'],
+    ['突击队','Commando',st.m.commando,'名称或文本含“突击队”的卡牌，可由支援/检索类效果识别'],
+    ['情报文本','Intel',st.m.intel,'效果文本中涉及情报获取、情报溢出或明牌联动的卡牌'],
+    ['钳击文本','Pincer',st.m.pincer,'带有“钳击：”效果文本、部署时需配对友方单位共享效果的卡牌'],
+    ['空降 / 两栖','Airborne / Amphibious',`${st.m.airborne} / ${st.m.amphib}`,'特殊部署/移动方式相关词条（当前卡库各 1 张）'],
+    ['仅可生成','OnlySpawnable',st.m.spawnable,'不能加入卡组、不能从手牌直接打出，只能由效果生成或召集（本卡库实际标记数量）']
+  ].map(r=>[r[0],`<code>${r[1]}</code>`,r[2],r[3]]);
   showOverlay(`
-    <h2>玩法说明<small>FIELD MANUAL · 三线战场规则</small></h2>
-    <div class="hint">从下到上：我方支援阵线 → 前线 → 敌方支援阵线。每条战线最多 5 张牌（含总部），支援阵线最多 4 个单位。</div>
+    <h2>玩法说明<small>FIELD MANUAL · 官方规则与机制速查</small></h2>
+    <div class="hint">从下到上：我方支援阵线 → 前线 → 敌方支援阵线。支援阵线最多 4 个单位（含总部 5 张牌位置），前线最多 5 个单位；同一时间只有一方能控制前线。</div>
     <div class="help-grid">
-      ${card('三线战场',`总部位于己方支援阵线，初始 <b>20</b> 防御，降到 0 即败。单位从手牌部署到<b>己方支援阵线</b>，地面单位需进军<b>前线</b>才能攻击敌方支援线；空军可从支援线直接攻击，并直击总部。`)}
-      ${card('部署与进军',`点击手牌再点我方支援线，或直接拖拽部署。选中地面单位后点击<b>前线</b>进军；敌方控制前线时须先清空敌军。前排最多 5 个单位。`)}
-      ${card('指挥点 / 行动费',`每回合指挥点 +1（上限 12）。卡面左上大数字为<b>部署费</b>，⚡ 小数字为<b>行动费</b>；进军与攻击各支付一次行动费。`)}
-      ${card('行动次数',`步兵、炮兵、战斗机、轰炸机每回合 <b>1 次行动</b>（移动或攻击二选一）；<b>坦克</b>每回合可移动 1 次并攻击 1 次；<b>奋战</b>可攻击 2 次；<b>闪击</b>部署当回合即可行动。`)}
-      ${card('攻击与反击',`点击我方单位 → 点击高亮敌方目标。炮兵与轰炸机进攻不承受反击；<b>伏击</b>每回合首次被攻击先反击；<b>冲击</b>首次攻击免受反击；<b>重甲 X</b> 被单位攻击减伤 X。`)}
-      ${card('对战关键词',`<span class="k">守护</span> 保护相邻单位及总部；<span class="k">烟幕</span> 移动/攻击前无法被单位攻击；<span class="k">动员</span> 回合开始 +1+1，受伤后失去；<span class="k">钳击/羁绊/山地</span> 与友军联动获得加成；<span class="k">收缴</span> 击杀敌方单位获得 1/1 复制。`)}
-      ${card('状态与修复',`<span class="k">抑制</span>：失去所有词条与加成，数值复位（回手解除）；<span class="k">压制</span>：不能移动或攻击，下回合解除；<span class="k">修复/完全修复</span>：单位恢复为全新状态并保留加成；<span class="k">免疫</span>：不受伤害。`)}
-      ${card('反制 / 情报 / 隐蔽',`反制卡（❓）支付费用后隐藏于反制区，满足条件时在对手回合自动触发。隐蔽单位以卡背显示、无法被指向，攻击或被攻击后揭示；情报可显示对手若干张手牌。`)}
-      ${card('重新调度',`开局一次换牌机会：点击要替换的起手牌标记，再确认换牌或跳过，保持起手牌。`)}
-      ${card('操作方式',`拖拽手牌到我方支援线部署，或点击手牌再点支援线。点击我方单位 → 点前线进军；点击我方单位 → 点高亮敌人攻击；也可直接把单位拖到目标。卡组构筑页可点击或拖拽收藏卡牌加入卡组。`)}
-      ${card('卡组码',`<b>%%主国盟国|1张ID;2张ID;3张ID;4张ID</b> —— 支持导入任意真实 KARDS 卡组码，自动解析主国、盟国与全部卡牌。`)}
-      ${card('快捷键',`<span class="k">Esc</span> 取消目标选择或关闭当前选择模式；点击空白处可取消选中。卡牌上悬停可查看完整效果与预计伤害。`)}
+      ${card('三线战场与胜负',`总部位于己方支援阵线，初始 <b>20</b> 防御，降到 0 即败。单位从手牌部署到<b>己方支援阵线</b>；地面单位须进军<b>前线</b>才能攻击敌方，空军与炮兵可从支援线远程攻击。`)}
+      ${card('指挥点与行动费',`每回合指挥点槽 +1（上限 12）并回满。卡面左上为<b>部署费</b>，⚡ 为<b>行动费</b>；进军与每次攻击都要单独支付行动费。`)}
+      ${card('行动次数',`步兵、炮兵、战斗机、轰炸机每回合 <b>1 次行动</b>（移动或攻击二选一）；<b>坦克</b>可移动 1 次并攻击 1 次；<b>奋战</b>每回合可攻击 2 次；<b>闪击</b>部署当回合即可行动。被压制/抑制或本回合已行动的单位不能行动。`)}
+      ${card('攻击结算顺序',`攻击方先造成伤害（重甲减免），若目标存活且未因冲击/炮兵/轰炸机免除则进行反击；<b>伏击</b>在首次被攻击时先手，若击杀攻击方则攻击方不造成伤害。`)}
+      ${card('状态：抑制 / 压制',`<span class="k">抑制</span>：失去全部词条与加成并复位数值，回手解除；<span class="k">压制</span>：不能移动或攻击，持续到控制者回合递减；<span class="k">免疫</span>：不受伤害。`)}
+      ${card('反制 / 情报 / 隐蔽',`反制牌（❓）支付费用后隐藏于反制区，在对手回合满足条件自动触发。情报会把敌方随机手牌标为<b>明牌</b>显示在我方视角。隐蔽单位以卡背示人、无法被指向，回合累积或被揭示/攻击后触发“揭示”效果。`)}
+      ${card('老兵与抉择',`<b>老兵</b>：基础版卡牌满足条件后在场上直接升级为同名老兵版（保留加成）。<b>抉择</b>：结算时二选一，部分卡牌满足条件会两项都触发。`)}
+      ${card('修复与无法修复',`修复恢复防御力；完全修复恢复满值并解除抑制/压制。带“无法被修复”的单位不受修复影响；场上存在“所有单位无法被修复”时修复被阻止。`)}
+      ${card('卡组构筑规则',`40 张卡组，主国 + 盟国（盟国最多 12 张）；同名上限：标准 4、限定 3、特殊 2、精英 1。<b>仅可生成</b>的卡牌不能加入卡组，只能由效果生成/召集。`)}
+    </div>
+    <div class="help-sect">一、卡牌类型与数量<span>数据直接统计自本页卡库（共 ${DB.length} 张）</span></div>
+    ${tbl(['类型','英文 key','数量','官方规则说明'],typeRows,'help-types')}
+    <div class="help-sect">二、关键词与数量<span>按卡牌关键词标记统计（总计与卡面一致）</span></div>
+    ${tbl(['中文词条','英文 key','张数','正确机制含义（官方规则）'],kwRows,'help-kw')}
+    <div class="help-sect">三、效果文本中的机制词条<span>按效果文本/名称统计，非持久关键词</span></div>
+    ${tbl(['词条','英文 / 分类','张数','机制说明'],mechRows,'help-mech')}
+    <div class="help-sect">四、常见误区纠正<span>与部分非官方资料不同，本页按 KARDS 官方规则实现</span></div>
+    <div class="help-fix">
+      <div><b>奋战 ≠ 狂怒</b>：受创不会自动提升攻击力；奋战只表示每回合可攻击两次。</div>
+      <div><b>冲击 ≠ 抑制/震慑</b>：冲击是首次攻击免受反击；抑制是清除词条并复位数值。</div>
+      <div><b>伏击 ≠ 越过前线</b>：伏击是首次被攻击先攻；越过前线/直击总部属于空军与炮兵规则。</div>
+      <div><b>烟幕 ≠ 无法被指令选中</b>：烟幕只阻止敌方单位攻击，指令仍可指向并造成伤害；移动/攻击后失去烟幕。</div>
+      <div><b>协力 ≠ 羁绊联动增强</b>：协力是“打出时若回合开始未控制同国单位则总部受 1 点士气伤害”。</div>
+      <div><b>钳击 ≠ 本回合部署联动</b>：钳击是部署时选择友方单位配对并共享“钳击：”文本，搭档离场失去加成。</div>
+      <div><b>动员 ≠ 中立牌联动</b>：动员是己方回合开始 +1/+1，受到任意伤害后失去。</div>
+      <div><b>情报 ≠ 直接伤害</b>：情报把敌方手牌揭示为明牌，溢出时才触发卡牌注明的溢出效果。</div>
+      <div><b>收缴 ≠ 死后回收</b>：只有己方回合中带收缴的单位消灭敌方单位，才获得其 1/1 且花费至多 3 的复制。</div>
+    </div>
+    <div class="help-sect">五、操作方式<span>快捷键与交互</span></div>
+    <div class="help-grid">
+      ${card('部署 / 出牌',`点击手牌再点我方支援线，或直接拖拽到支援线；指令/反制拖到战场或支援线任意处打出。`)}
+      ${card('进军 / 攻击',`点击我方地面单位 → 点击前线进军；点击我方单位 → 点击高亮敌方目标或敌方总部攻击（可拖拽）。`)}
+      ${card('目标选择',`卡牌需要选择目标时，点击高亮单位确认；多目标依次点击。按 <span class="k">Esc</span> 或点击空白处放弃本次指向。`)}
+      ${card('卡组码',`<b>%%主国盟国|1张ID;2张ID;3张ID;4张ID</b> —— 支持导入真实 KARDS 卡组码；遇到仅可生成/不属于主盟国的卡牌会在卡组校验中提示。`)}
     </div>
     <div class="panel-actions"><button class="pri" onclick="sfx('click');mainMenu()">返回主菜单</button></div>`);
 }
@@ -494,7 +594,7 @@ function deckBuilder(){
       </div>
     </div>
     <div class="panel-actions">
-      <button class="pri" onclick="sfx('click');if(!deckValidity().over.length&&deckValidity().n===40){startBattle()}else{if(deckValidity().n!==40){toast('⚠ 卡组应为 40 张（当前 '+deckValidity().n+' 张）');sfx('error');return}if(deckValidity().over.length){toast('⚠ 同名卡超出上限：'+deckValidity().over[0]);sfx('error');return}startBattle()}">⚔ 使用此卡组对战</button>
+      <button class="pri" onclick="sfx('click');tryStartBattle()">⚔ 使用此卡组对战</button>
       <button onclick="sfx('click');mainMenu()">返回主菜单</button>
     </div>`);
   updDeckStats();
@@ -502,14 +602,26 @@ function deckBuilder(){
 }
 function deckValidity(){
   const c=MY_DECK.counts||{};const n=Object.values(c).reduce((a,b)=>a+b,0);
-  let ally=0;const over=[];
+  let ally=0,unknown=0;const over=[],bad=[];
   for(const[id,k]of Object.entries(c)){
-    const d=BYIMP[id];if(!d)continue;
+    const d=BYIMP[id];
+    if(!d){unknown+=k;continue;}
     if(d.f===MY_DECK.ally)ally+=k;
+    if(d.x==='OnlySpawnable')bad.push(d.n+'（仅可生成）');
+    else if(d.f!==MY_DECK.main&&d.f!==MY_DECK.ally)bad.push(d.n+'（不属于主国/盟国）');
     const cap=d.r==='Elite'?1:(d.r==='Special'?2:(d.r==='Limited'?3:4));
     if(k>cap)over.push(d.n);
   }
-  return {n,ally,over};
+  return {n,ally,over,bad,unknown};
+}
+function tryStartBattle(){
+  const v=deckValidity();
+  if(v.n!==40){toast('⚠ 卡组应为 40 张（当前 '+v.n+' 张）');sfx('error');return;}
+  if(v.bad.length){toast('⚠ 卡组含不可用卡牌：'+v.bad[0]);sfx('error');return;}
+  if(v.unknown){toast('⚠ 卡组含 '+v.unknown+' 张无法识别的卡牌');sfx('error');return;}
+  if(v.over.length){toast('⚠ 同名卡超出上限：'+v.over[0]);sfx('error');return;}
+  if(v.ally>12){toast('⚠ 盟国卡牌最多 12 张（当前 '+v.ally+' 张）');sfx('error');return;}
+  startBattle();
 }
 function updDeckStats(){
   const el=$('#deckStats');if(!el)return;
@@ -530,11 +642,15 @@ function updDeckStats(){
     <div class="dm-chip ${v.ally<=12?'ok':'warn'}">盟国 <b>${v.ally}/12</b></div>
     <div class="dm-chip">已识别 <b>${known}</b> 种</div>
     <div class="dm-chip">平均费用 <b>${avg}</b></div>
-    ${v.over.length?`<div class="dm-chip warn">同名超限 <b>${v.over.length}</b></div>`:''}
+    ${v.over.length?`<div class="dm-chip warn" title="${esc(v.over.join('、'))}">同名超限 <b>${v.over.length}</b></div>`:''}
+    ${v.bad.length?`<div class="dm-chip warn" title="${esc(v.bad.join('、'))}">不可用卡牌 <b>${v.bad.length}</b></div>`:''}
+    ${v.unknown?`<div class="dm-chip warn">未识别卡牌 <b>${v.unknown}</b></div>`:''}
     <div class="dm-curve" title="指挥点费用曲线（0–7+）">${bars}</div>`;
 }
 function addDeckCard(imp){
   const d=BYIMP[imp];if(!d)return;
+  if(d.x==='OnlySpawnable'){toast('⚠ 「'+d.n+'」仅可生成，不能加入卡组');sfx('error');return;}
+  if(d.f!==MY_DECK.main&&d.f!==MY_DECK.ally){toast('⚠ 「'+d.n+'」不属于当前主国/盟国');sfx('error');return;}
   const cnt=MY_DECK.counts||(MY_DECK.counts={});
   const cap=d.r==='Elite'?1:(d.r==='Special'?2:(d.r==='Limited'?3:4));
   const cur=cnt[imp]||0,n=Object.values(cnt).reduce((a,b)=>a+b,0);
@@ -571,7 +687,12 @@ function importCode(){
   MY_DECK={main:d.main,ally:d.ally,counts:d.counts};
   COLL_LIMIT=60;saveDeck();deckBuilder();
   const known=Object.keys(d.counts).filter(k=>BYIMP[k]).length;
-  toast(`✅ 已导入 ${NATIONS[d.main]} + ${NATIONS[d.ally]} · ${d.total} 张 · 识别 ${known} 种卡牌`);sfx('click');
+  const spawn=Object.keys(d.counts).filter(k=>BYIMP[k]&&BYIMP[k].x==='OnlySpawnable').length;
+  const unk=Object.keys(d.counts).filter(k=>!BYIMP[k]).length;
+  let extra='';
+  if(spawn)extra+=' · ⚠ '+spawn+' 种为仅可生成卡牌';
+  if(unk)extra+=' · ⚠ '+unk+' 种未识别';
+  toast(`✅ 已导入 ${NATIONS[d.main]} + ${NATIONS[d.ally]} · ${d.total} 张 · 识别 ${known} 种卡牌`+extra);sfx('click');
 }
 function copyCode(){
   const code=encodeDeck(MY_DECK.main,MY_DECK.ally,MY_DECK.counts||{});
@@ -607,6 +728,181 @@ function checkEnd(){
       <div class="hint">我方总部失守，重整旗鼓再战。</div>
       <div class="panel-actions"><button class="pri" onclick="sfx('click');startBattle()">⚔ 再战一局</button><button onclick="sfx('click');mainMenu()">返回主菜单</button></div>`),650);
   }
+}
+
+/* ============================================================
+   官方机制补全：动员 / 老兵 / 隐蔽揭示 / 情报明牌 / 收缴 / 伤害
+   ============================================================ */
+
+/* —— 老兵配对：同名卡中带“升为老兵”条件的是基础版，另一张是强化版 —— */
+const VETERAN_MAP={};
+(function buildVeteranMap(){
+  const groups={};
+  DB.forEach(c=>{(groups[c.n]=groups[c.n]||[]).push(c)});
+  for(const g of Object.values(groups)){
+    if(g.length<2)continue;
+    const units=g.filter(c=>c.t!=='order'&&c.t!=='counter');
+    if(units.length<2)continue;
+    const isVetEffectText=c=>/升为老兵时/.test(c.e||'');
+    const base=units.find(c=>/升为老兵/.test(c.e||'')&&!isVetEffectText(c));
+    if(!base)continue;
+    const vet=units.find(c=>c!==base&&c.i!==base.i&&(isVetEffectText(c)||!/升为老兵/.test(c.e||'')));
+    if(vet)VETERAN_MAP[base.i]=vet.i;
+  }
+})();
+function becomesVeteran(){return false;}
+function _vetRequirement(u,event,ctx){
+  const e=u.e||'';const c=ctx||{};
+  if(!/升为老兵/.test(e)||/升为老兵时/.test(e))return false;
+  if(event==='action')return /(?:行动后|对战并存活后)[^。]*升为老兵/.test(e);
+  if(event==='advance')return /(?:移至前线时|进军时)[^。]*升为老兵/.test(e);
+  if(event==='damaged')return /受到伤害后[^。]*升为老兵/.test(e);
+  if(event==='repaired')return /被完全修复时[^。]*升为老兵/.test(e);
+  if(event==='turnEnd')return /回合结束时[^。]*升为老兵/.test(e);
+  if(event==='hqDamage'){
+    if(/本单位对敌方总部造成伤害时[^。]*升为老兵/.test(e))return true;
+    if(/友方总部受到伤害时/.test(e)){
+      const m=e.match(/攻击力不小于\s*(\d+)/);
+      return !m||(u.curA+u.buffA)>=+m[1];
+    }
+    return false;
+  }
+  if(event==='friendlyDeploy'){
+    const d=c.deployed;if(!d)return false;
+    const m=e.match(/攻击力不小于\s*(\d+)\s*的友方坦克部署时/);
+    if(m)return d.t==='tank'&&(u.curA+u.buffA)>=+m[1];
+    if(/友方部署坦克时[^。]*升为老兵/.test(e))return d.t==='tank';
+    if(/友方部署或召集(?:步兵|坦克|炮兵|单位)时/.test(e)&&/升为老兵/.test(e)){
+      const am=e.match(/攻击力不小于\s*(\d+)/);
+      return !am||(u.curA+u.buffA)>=+am[1];
+    }
+    return false;
+  }
+  if(event==='deploy'){
+    if(/若从手中最右侧部署/.test(e))return !!c.fromRight;
+    if(/若从手中最左侧部署/.test(e))return !!c.fromLeft;
+    return false;
+  }
+  if(event==='kill'){
+    if(/若将其消灭/.test(e)&&c.bySource)return true;
+    const m=e.match(/友方消灭至少\s*(\d+)\s*个敌方单位时/);
+    if(m)return (sideOf(u.owner).kills||0)>=+m[1];
+    return false;
+  }
+  if(event==='handChanged')return /没有手牌时[^。]*升为老兵/.test(e)&&sideOf(u.owner).hand.length===0;
+  if(event==='turnStart'){
+    if(!/友方回合开始时/.test(e)&&!/控制者回合开始时/.test(e)&&!/在场上的第/.test(e))return false;
+    if(/在场上的第(\d+)回合开始时/.test(e)){const m=e.match(/在场上的第(\d+)回合开始时/);return (u.turnsInPlay||0)>=+m[1]}
+    if(/若在前线/.test(e))return zoneOf(u)==='front';
+    if(/若已受伤/.test(e))return u.curD<(u.fresh.d+u.buffD);
+    if(/第二次后/.test(e)){u._vetTurns=(u._vetTurns||0)+1;return u._vetTurns>=2}
+    if(/友方回合开始时[^。]*升为老兵/.test(e))return true;
+    return false;
+  }
+  return false;
+}
+function promoteVeteran(u){
+  if(!u||!G||u.veteran)return false;
+  const vid=VETERAN_MAP[u.i];if(!vid)return false;
+  const d=BYIMP[vid];if(!d)return false;
+  const oldName=u.n;
+  u.i=d.i;u.n=d.n;u.c=d.c||0;u.a=d.a||0;u.d=d.d||0;u.t=d.t;u.o=(d.o==null?1:d.o);u.f=d.f;u.r=d.r;u.x=d.x;u.g=d.g;u.e=d.e||'';u.b=[...(d.b||[])];
+  u.fresh={a:u.a,d:u.d,c:u.c,b:[...u.b],o:u.o};
+  u.curA=u.fresh.a;u.curD=u.fresh.d;
+  u.opCost=u.o;u.opMod=0;u.costMod=Math.min(0,u.costMod||0);
+  u.mobActive=u.b.includes('mobilize');u.shockPending=u.b.includes('shock');u.ambushUsed=false;
+  u.suppressed=false;u.pinned=0;u.veteran=true;u.deployTired=false;u.tired=false;
+  if(u.covert){u.covert=false;u.revealed=true;}
+  log(oldName+' 升为老兵 → '+u.n);toast('★ '+u.n+' 升为老兵');sfx('repair');
+  const w=u.owner,s=sideOf(w);
+  const e=u.e||'';
+  const mm=e.match(/升为老兵时[，,：:]\s*([\s\S]*?)(?=(?:亡计[：:]|部署[：:]|揭示[：:]|$))/);
+  if(mm&&mm[1]){resolveRaw(mm[1].replace(/^[，,：:\s]+/,'').replace(/[。\s]+$/,''),s,u);}
+  fireEvent(w,'veteran',{unit:u});
+  if(G)render();
+  return true;
+}
+function checkVeteran(u,event,ctx){
+  if(!u||!G||G.over||u.veteran||u.suppressed)return false;
+  if(!VETERAN_MAP[u.i])return false;
+  if(_vetRequirement(u,event||'action',ctx))return promoteVeteran(u);
+  return false;
+}
+function checkAllVeterans(w,event,ctx){
+  if(!G)return;
+  for(const u of allUnits(w).slice())checkVeteran(u,event,ctx);
+}
+
+/* —— 动员（官方规则）：回合开始 +1+1，受伤后失去 —— */
+function mobilizeNew(u,w){
+  if(!u||u.suppressed)return;
+  u.buffA=(u.buffA||0)+1;u.buffD=(u.buffD||0)+1;
+  log(u.n+'：动员 +1+1');sfx('repair');
+}
+
+/* —— 伤害结算（免疫 / 失去动员 / 受伤后老兵 / 受伤触发） —— */
+function applyDamage(u,dmg){
+  if(!u)return;
+  if(typeof immuneUnit==='function'&&immuneUnit(u)){log(u.n+'：免疫，不受伤害');toast('🛡 免疫');return;}
+  dmg=+dmg||0;if(dmg<=0)return;
+  u.curD-=dmg;
+  if(u.mobActive){
+    u.mobActive=false;
+    if(u.b)u.b=u.b.filter(x=>x!=='mobilize');
+    if(!u.suppressed)log(u.n+'：受伤，失去动员');
+  }
+  if(u.curD>0&&G&&!G.over){
+    checkVeteran(u,'damaged',{dmg});
+    if(typeof fireEvent==='function'&&findUnit(u.uid))fireEvent(u.owner,'damaged',{unit:u,dmg});
+  }
+}
+
+/* —— 隐蔽揭示：翻开并结算“揭示”效果 —— */
+function revealCovert(u){
+  if(!u||!u.covert||u.revealed)return;
+  u.revealed=true;u.covert=false;
+  log(u.n+'：隐蔽被揭示');sfx('repair');
+  const e=u.e||'';
+  const txt=typeof pickEffectText==='function'?pickEffectText(e,'reveal'):'';
+  if(txt){
+    let body=txt.replace(/^[^：:]*揭示[：:]\s*/,'').trim();
+    let ok=true;
+    const cm=body.match(/若处于隐蔽的回合数不小于\s*(\d+)/);
+    if(cm&&(u.covertTurns||0)<+cm[1])ok=false;
+    const cm2=body.match(/若处于隐蔽的回合数等于\s*(\d+)/);
+    if(cm2&&(u.covertTurns||0)!==+cm2[1])ok=false;
+    if(ok){
+      body=body.replace(/^若处于隐蔽的回合数[^，,]*[，,]\s*/,'');
+      log(u.n+'：揭示效果触发');
+      resolveRaw(body,sideOf(u.owner),u,{revealed:true});
+      cleanupDead();
+    }else{
+      log(u.n+'：揭示条件未满足（隐蔽 '+(u.covertTurns||0)+' 回合）');
+    }
+  }
+  if(G)render();
+}
+
+/* —— 情报：揭示具体手牌并标记为“明牌” —— */
+function grantIntel(w,n){
+  if(!G||!n||n<=0)return;
+  const s=sideOf(w),o=sideOf(other(w));
+  s.intel=Math.min(9,(s.intel||0)+n);
+  const unknown=o.hand.filter(c=>!(c.knownTo||[]).includes(w));
+  const picks=unknown.slice(0,n);
+  picks.forEach(c=>{c.knownTo=c.knownTo||[];if(!c.knownTo.includes(w))c.knownTo.push(w);});
+  log((w==='player'?'我方':'敌方')+'情报 '+n+'：揭示 '+picks.length+' 张明牌');
+}
+
+/* —— 收缴：只有带收缴的卡牌在己方回合消灭敌方单位时才复制 —— */
+function salvageCopy(dead,w,killer){
+  if(!dead||!killer||!hasAb(killer,'salvage'))return;
+  const d=BYIMP[dead.i];if(!d||d.t==='order'||d.t==='counter'||d.t==='hq')return;
+  const s=sideOf(w);
+  const c=makeCard(dead.i);
+  c.curA=1;c.curD=1;c.fresh.a=1;c.fresh.d=1;c.salvaged=true;
+  c.costMod=Math.min(0,3-(c.c||0));
+  if(s.hand.length<9){s.hand.push(c);log('收缴：1/1 复制 '+c.n+' 加入手牌');sfx('draw');}
 }
 
 /* ---------- 顶栏与初始化 ---------- */

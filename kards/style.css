@@ -1028,3 +1028,52 @@ button{font-family:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important}
 }
+
+/* ============ 机制速查 / 明牌 / 新徽标 ============ */
+.badge.smoke{background:#3f4a4f;border-color:#b9d3dc;color:#e8f6fa}
+.badge.covert{background:#22331f;border-color:#a8c98a;color:#e6f5d6}
+.badge.ambush{background:#4a2f18;border-color:#e5a55e;color:#ffe4c4}
+.badge.fury{background:#5c1f1f;border-color:#f08a7a;color:#ffd9d2}
+.card.known{box-shadow:0 0 0 2px rgba(120,210,255,.75),0 10px 24px rgba(0,0,0,.55)}
+.card.known .known-tag{
+  position:absolute;left:50%;top:-9px;transform:translateX(-50%);
+  padding:1px 7px;border-radius:9px;font-size:9px;letter-spacing:1px;font-family:var(--font-cn);
+  background:linear-gradient(180deg,#8fd4ff,#3d8fc4);color:#06131c;font-weight:800;
+  box-shadow:0 2px 8px rgba(0,0,0,.5);z-index:12;white-space:nowrap;pointer-events:none;
+}
+.help-sect{
+  margin:20px 0 8px;padding:7px 12px;border-left:3px solid var(--gold);
+  background:linear-gradient(90deg,rgba(232,193,90,.14),rgba(232,193,90,0));
+  font-family:var(--font-cn);font-size:14px;font-weight:800;letter-spacing:1.5px;color:#f2e2b4;
+  display:flex;align-items:baseline;gap:10px;border-radius:2px;
+}
+.help-sect span{font-family:var(--font-ui,inherit);font-size:10.5px;font-weight:400;letter-spacing:.5px;color:#9d9a80}
+.help-tbl{
+  width:100%;border-collapse:collapse;margin:0 0 10px;font-size:11.5px;line-height:1.65;
+  background:rgba(10,14,9,.42);border:1px solid rgba(190,170,100,.22);border-radius:4px;overflow:hidden;
+}
+.help-tbl th{
+  background:rgba(232,193,90,.10);color:#e6d7a6;font-family:var(--font-cn);font-weight:700;
+  font-size:11px;letter-spacing:1px;text-align:left;padding:7px 10px;border-bottom:1px solid rgba(190,170,100,.25);white-space:nowrap;
+}
+.help-tbl td{padding:7px 10px;border-bottom:1px solid rgba(160,150,110,.13);color:#c8c5ae;vertical-align:top}
+.help-tbl tr:last-child td{border-bottom:none}
+.help-tbl td.hl{color:#f0e3bd;font-weight:700;font-family:var(--font-cn);white-space:nowrap}
+.help-tbl td b{color:#ffd9a0;font-weight:700}
+.help-tbl code{
+  font-family:var(--font-num,monospace);font-size:10px;color:#9fc7db;background:rgba(80,130,160,.14);
+  padding:1px 5px;border-radius:3px;white-space:nowrap;
+}
+.help-tbl td:nth-child(3){white-space:nowrap;text-align:right;font-family:var(--font-num,monospace);color:#efc94c}
+.help-types td:nth-child(2){white-space:nowrap}
+.help-fix{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:10px 12px;
+  background:rgba(140,40,30,.10);border:1px solid rgba(220,110,90,.25);border-radius:4px;
+  font-size:11.5px;line-height:1.7;color:#cdbfae;
+}
+.help-fix b{color:#ffc4a8;font-weight:700}
+@media (max-width:760px){
+  .help-fix{grid-template-columns:1fr}
+  .help-tbl{font-size:10.5px}
+  .help-tbl th,.help-tbl td{padding:5px 6px}
+}
