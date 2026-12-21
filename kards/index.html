@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0d120d">
+<title>KARDS · 二战卡牌战场</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23161d13'/%3E%3Cpolygon points='32,9 37,25 54,25 40,35 45,51 32,41 19,51 24,35 10,25 27,25' fill='%23e8c15a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="game">
+  <header class="topbar">
+    <div class="brand-mini">
+      <span class="brand-star">★</span>
+      <span class="brand-word">KARDS</span>
+      <span class="brand-sub">二战卡牌战场</span>
+    </div>
+    <div class="turn-banner" id="turnBanner"><span>等待部署</span></div>
+    <div class="top-actions">
+      <button id="btnHelp" class="tb-btn" title="玩法说明">玩法</button>
+      <button id="btnSound" class="tb-btn" title="切换音效">音效：开</button>
+      <button id="btnMenu" class="tb-btn" title="返回主菜单">菜单</button>
+    </div>
+  </header>
+
+  <div class="battlefield" id="battlefield">
+    <div class="enemy-hand-zone">
+      <div class="hand enemy-hand" id="enemyHand"></div>
+    </div>
+
+    <!-- 敌方支援阵线 -->
+    <section class="support-line enemy-support" id="enemySupport">
+      <div class="hq-wrap">
+        <div class="hq enemy-hq" id="enemyHQ">
+          <div class="hq-flag" id="enemyFlag"></div>
+          <div class="hq-name" id="enemyName">第三帝国</div>
+          <div class="hq-role">HQ · 敌方总部</div>
+          <div class="hq-medal"><span id="enemyHP">20</span></div>
+        </div>
+        <div class="deckpile enemy-deck" title="敌方牌库">
+          <span class="deck-count" id="enemyDeckN">0</span>
+          <span class="deck-label">牌库</span>
+        </div>
+      </div>
+
+      <div class="lane" id="enemyLane">
+        <div class="slot-bg"><i></i><i></i><i></i><i></i></div>
+        <div class="lane-units" id="enemyUnits"></div>
+      </div>
+
+      <div class="side-bank enemy-bank">
+        <div class="kredit-box">
+          <div class="kredit-label">敌军指挥点 <b id="enemyKreditTxt">0 / 0</b></div>
+          <div class="kredit enemy-kredit" id="enemyKredit"></div>
+        </div>
+        <div class="counter-zone empty" id="enemyCounters"></div>
+      </div>
+      <div class="slot-cap" id="enemyCap">敌方支援阵线 0/4</div>
+    </section>
+
+    <!-- 前线（双方争夺） -->
+    <section class="frontline" id="frontline">
+      <div class="front-ornament left"></div>
+      <div class="front-badge" id="frontBadge">— 前线空置 —</div>
+      <div class="front-ornament right"></div>
+      <div class="lane front-lane">
+        <div class="slot-bg"><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="lane-units" id="frontUnits"></div>
+      </div>
+    </section>
+
+    <!-- 我方支援阵线 -->
+    <section class="support-line player-support" id="playerSupport">
+      <div class="hq-wrap">
+        <div class="hq player-hq" id="playerHQ">
+          <div class="hq-flag" id="playerFlag"></div>
+          <div class="hq-name" id="playerName">苏维埃</div>
+          <div class="hq-role">HQ · 我方总部</div>
+          <div class="hq-medal"><span id="playerHP">20</span></div>
+        </div>
+        <div class="deckpile player-deck" title="我方牌库">
+          <span class="deck-count" id="playerDeckN">0</span>
+          <span class="deck-label">牌库</span>
+        </div>
+      </div>
+
+      <div class="lane" id="playerLane">
+        <div class="slot-bg"><i></i><i></i><i></i><i></i></div>
+        <div class="lane-units" id="playerUnits"></div>
+      </div>
+
+      <div class="side-bank player-bank">
+        <div class="kredit-box">
+          <div class="kredit-label">指挥点 <b id="playerKreditTxt">0 / 0</b></div>
+          <div class="kredit" id="playerKredit"></div>
+        </div>
+        <div class="counter-zone empty" id="playerCounters"></div>
+        <button id="endTurn">结束回合</button>
+      </div>
+      <div class="slot-cap" id="playerCap">我方支援阵线 0/4</div>
+    </section>
+
+    <div class="player-hand-zone">
+      <div class="hand player-hand" id="playerHand"></div>
+    </div>
+  </div>
+
+  <div class="log-panel">
+    <div class="log-title">战 报</div>
+    <div class="log" id="log"></div>
+  </div>
+  <div id="attackHint">点击高亮的敌方目标发起攻击 · 再次点击己方单位取消</div>
+  <div class="toast" id="toast"></div>
+  <div class="card-tip" id="cardTip"></div>
+</div>
+
+<div id="overlay" class="overlay hidden"><div class="panel" id="panel"></div></div>
+<div id="pickOverlay" class="pick-overlay hidden">
+  <div class="pick-panel">
+    <h3 id="pickTitle">选择一张牌</h3>
+    <div class="pick-hint" id="pickHint">点击卡牌选择</div>
+    <div class="pick-row" id="pickRow"></div>
+    <div class="pick-choice" id="pickChoice"></div>
+  </div>
+</div>
+<svg id="dragArrow"><defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#efc94c"/></marker></defs><line id="dragLine" x1="0" y1="0" x2="0" y2="0" stroke="#efc94c" stroke-width="3" stroke-dasharray="8 5" marker-end="url(#ah)"/></svg>
+
+<script src="cards.js"></script>
+<script src="game.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
