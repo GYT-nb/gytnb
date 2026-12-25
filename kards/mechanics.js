@@ -3509,6 +3509,22 @@ function startTurn(w){
   render();
   if(w==='enemy'&&!G.over){G.busy=true;render();setTimeout(runAI,750);}
 }
+/* 反制：敌方回合结束时，未触发的已激活反制返回手牌并取消激活状态（下回合可再次支付费用激活） */
+function _returnCounters(side){
+  const s=sideOf(side);
+  if(!s||!s.counters||!s.counters.length)return;
+  const back=s.counters.splice(0);
+  let returned=0,burned=0;
+  for(const c of back){
+    c.activated=false;c.owner=null;
+    if(s.hand.length<9){s.hand.push(c);returned++;}
+    else{s.discard.push(c);burned++;log((side==='player'?'我方':'敌方')+'反制「'+c.n+'」返回手牌失败（手牌已满），进入弃牌堆');}
+  }
+  if(returned){
+    log((side==='player'?'◈ 我方':'◈ 敌方')+'未触发的反制返回手牌（'+returned+' 张），取消激活');
+    try{_notifyHandChanged();}catch(e){}
+  }
+}
 function _endTurnFor(w){
   const s=sideOf(w);
   try{firePhase(w,'turnEnd');}catch(e){console.error(e);}
@@ -3521,6 +3537,8 @@ function _endTurnFor(w){
   s.opAura=0;
   clearBuffs(w);
   cleanupDead();
+  // 本回合是对手的“敌方回合”：结束时把对手未触发的反制收回手牌并取消激活
+  try{_returnCounters(other(w));}catch(e){console.error(e);}
   if(!G.over)startTurn(other(w));
 }
 function endTurn(){
