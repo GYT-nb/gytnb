@@ -136,14 +136,30 @@ const server = http.createServer((req, res) => {
     }));
     return;
   }
-  // 静态托管：/ -> index.html, /usage.html
+  // 静态托管：/ -> index.html, /usage.html, /art/* 素材（带强缓存）
   let rel = null;
   if (p === '/' || p === '/index.html') rel = 'index.html';
   else if (p === '/usage.html') rel = 'usage.html';
+  else if (p === '/app.css') rel = 'app.css';
+  else if (p.startsWith('/art/')) {
+    const safe = path.normalize(p).replace(/^(\.\.[/\\])+/, '');
+    const af = path.join(ROOT, safe);
+    if (af.startsWith(path.join(ROOT, 'art')) && fs.existsSync(af) && fs.statSync(af).isFile()) {
+      const ext = path.extname(af).toLowerCase();
+      const mime = { '.avif': 'image/avif', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' }[ext] || 'application/octet-stream';
+      res.writeHead(200, { 'Content-Type': mime, 'Content-Length': fs.statSync(af).size, 'Cache-Control': 'public, max-age=31536000, immutable' });
+      fs.createReadStream(af).pipe(res);
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
+    return;
+  }
   if (rel) {
     const file = path.join(ROOT, rel);
     if (fs.existsSync(file)) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': fs.statSync(file).size });
+      const mime = rel.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8';
+      res.writeHead(200, { 'Content-Type': mime, 'Content-Length': fs.statSync(file).size });
       fs.createReadStream(file).pipe(res);
       return;
     }
