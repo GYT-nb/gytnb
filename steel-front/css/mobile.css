@@ -1,0 +1,56 @@
+/* 平板 / 触屏双摇杆操作 */
+#touchControls{position:absolute;inset:0;pointer-events:none}
+.joystick{position:absolute;left:26px;bottom:120px;width:128px;height:128px;border-radius:50%;
+  background:rgba(14,22,26,.45);border:2px solid rgba(200,215,215,.32);pointer-events:auto;touch-action:none}
+.joystick.right{left:auto;right:26px}
+.joystick::before{content:'';position:absolute;inset:42px;border-radius:50%;border:1px dashed rgba(255,255,255,.15)}
+.joystick .knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#d7c294,#8b7248);border:2px solid rgba(255,255,255,.45);
+  box-shadow:0 4px 14px rgba(0,0,0,.5);transition:transform .04s}
+.joystick span{position:absolute;left:0;right:0;bottom:-20px;text-align:center;font-size:10px;color:rgba(235,240,238,.65)}
+.touch-buttons{position:absolute;right:168px;bottom:18px;display:grid;grid-template-columns:repeat(4,52px);gap:7px;pointer-events:auto}
+.tb{width:52px;height:44px;border-radius:8px;background:rgba(18,26,30,.72);border:1px solid rgba(210,220,220,.3);
+  font-size:11px;font-weight:700;touch-action:none}
+.tb:active{background:rgba(217,164,65,.4)}
+.tb.fire{width:66px;height:66px;border-radius:50%;background:rgba(220,74,52,.72);border:2px solid rgba(255,190,170,.65);font-size:14px;grid-column:span 2;grid-row:span 2}
+
+/* 触屏设备：收紧 HUD 为摇杆让位 */
+body.touch-device #hudLeft{left:14px;bottom:262px;width:180px}
+body.touch-device #hudRight{right:14px;bottom:262px;width:180px}
+body.touch-device #hudRight #btnScoreboard{display:none}
+body.touch-device #rangeBadge{bottom:260px}
+body.touch-device #hitPanel{width:210px}
+body.touch-device #hitDiagram{width:210px;height:158px}
+
+@media(max-width:820px) and (pointer:coarse){
+  #topBar{height:48px;gap:8px;padding:0 10px}
+  .brand{font-size:15px}
+  .server-switch button{padding:6px 8px;font-size:11px}
+  .map-chip{display:none}
+  .top-actions .ghost-btn{padding:6px 8px;font-size:10px}
+  .overlay{inset:48px 0 0}
+  .menu-inner{padding:28px 14px}
+  .menu-hero h1{font-size:36px}
+  .server-cards{grid-template-columns:1fr}
+  .garage-layout{grid-template-columns:1fr;height:auto;padding:10px}
+  .garage-center{height:220px;order:-1}
+  .garage-list{flex-direction:row;overflow-x:auto;padding-bottom:6px}
+  .tank-card{min-width:170px}
+  .joystick{width:108px;height:108px;bottom:110px}
+  .joystick .knob{width:46px;height:46px;margin:-23px 0 0 -23px}
+  .touch-buttons{right:144px;bottom:14px;grid-template-columns:repeat(4,44px);gap:5px}
+  .tb{width:44px;height:38px;font-size:10px}
+  .tb.fire{width:58px;height:58px;font-size:12px}
+  #hitPanel{width:168px;top:56px;left:8px}
+  #hitDiagram{width:168px;height:126px}
+  #hitLog{display:none}
+  #minimapWrap{right:8px;top:56px;padding:4px}
+  #minimap{width:96px;height:96px}
+  #scoreBar{top:56px;font-size:10px;padding:4px 8px;gap:6px}
+  .sb-mid{display:none}
+  #hudLeft,#hudRight{width:140px;padding:6px 8px}
+  #hudLeft{left:8px;bottom:222px}
+  #hudRight{right:8px;bottom:222px}
+  .speed-box b{font-size:24px}
+  #hitFeedback{top:190px;width:94vw}
+}
