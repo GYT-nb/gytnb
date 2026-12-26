@@ -2664,6 +2664,7 @@ var n,o,i,a;e(536),n=e(19),o=e(212),i=e(71),a=n(o("String","toWellFormed")),t.ex
 var APP_VER ="1.0.0";
 var BUILD_STAMP ="2026-12-26 02:56";
 var BUILD_ID ="1.0.0-79ff0f33be65";
+var MQ_URL = (function(){try{var q=new URLSearchParams(location.search).get("broker");if(q&&/^wss?:\/\//.test(q))return q;if(typeof window!=="undefined"&&window.KARDS_BROKER)return window.KARDS_BROKER;}catch(e){}return "wss://broker.emqx.io:8084/mqtt";})();
 /* ===================== 构建信息（内置反馈报告用） ===================== */
 /* 由 tools/bili_reward_sync.mjs 自动生成，请勿手改 */
 (typeof globalThis!=="undefined"?globalThis:this).__BILI_SNAPSHOT__={"mid":3546726178752593,"follower":180,"like":449,"coin":181,"favorite":788,"bvid":"BV17sk4zFEp8","title":"初中生自制Kards网页版克隆","at":1797671879502,"source":"api","errors":[]};
@@ -42750,7 +42751,7 @@ var FB = {
               break;
             }
             _context3.n = 4;
-            return MQ.connect('wss://broker.emqx.io:8084/mqtt');
+            return MQ.connect(MQ_URL);
           case 4:
             _context3.n = 6;
             break;
@@ -42993,7 +42994,7 @@ var MSG = {
               break;
             }
             _context4.n = 3;
-            return MQ.connect('wss://broker.emqx.io:8084/mqtt');
+            return MQ.connect(MQ_URL);
           case 3:
             _context4.n = 5;
             break;
@@ -43009,7 +43010,7 @@ var MSG = {
                 _this21._subbed = false;
                 if (_this21._retry) return;
                 _this21._retry = true;
-                MQ.connect('wss://broker.emqx.io:8084/mqtt').then(function () {
+                MQ.connect(MQ_URL).then(function () {
                   _this21._retry = false;
                   _this21._subNow();
                 }).catch(function () {
@@ -43486,7 +43487,7 @@ var AIREV = {
               break;
             }
             _context5.n = 6;
-            return MQ.connect('wss://broker.emqx.io:8084/mqtt');
+            return MQ.connect(MQ_URL);
           case 6:
             _context5.n = 8;
             break;
@@ -52403,7 +52404,7 @@ var NET = {
               break;
             }
             _context9.n = 2;
-            return MQ.connect('wss://broker.emqx.io:8084/mqtt');
+            return MQ.connect(MQ_URL);
           case 2:
             _context9.n = 4;
             break;
@@ -52475,7 +52476,7 @@ var NET = {
               break;
             }
             _context0.n = 2;
-            return MQ.connect('wss://broker.emqx.io:8084/mqtt');
+            return MQ.connect(MQ_URL);
           case 2:
             _context0.n = 4;
             break;
@@ -52832,7 +52833,7 @@ var DIST = {
           case 1:
             _context13.p = 1;
             _context13.n = 2;
-            return MQ.connect('wss://broker.emqx.io:8084/mqtt');
+            return MQ.connect(MQ_URL);
           case 2:
             MQ.onmsg = function (t, p) {
               return NET.onSignal(p);
@@ -53739,7 +53740,7 @@ var SHARE = {
               break;
             }
             _context17.n = 1;
-            return MQ.connect('wss://broker.emqx.io:8084/mqtt');
+            return MQ.connect(MQ_URL);
           case 1:
             _context17.n = 3;
             break;

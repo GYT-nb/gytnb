@@ -1,0 +1,15 @@
+{
+  "name": "kards-ai-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "1:1 backend replica for kardsAI training ground (MQTT over WebSocket broker + telemetry/feedback/replay collector)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "aedes": "^0.51.3",
+    "websocket-stream": "^5.5.2",
+    "ws": "^8.18.0"
+  }
+}
