@@ -26814,7 +26814,7 @@ defineFx('ger_279', {
   counter: {
     on: ['draw'],
     when: function when(a) {
-      return !!(a.ev && a.ev.cid);
+      return !!(a.ev && a.ev.cid) && !a.ev.turnStart;
     },
     run: function run(a) {
       a.hqDmg(4, a.en);
@@ -41539,7 +41539,8 @@ function shuffle(a, rng) {
 function drawRaw(s) {
   return G.deck[s].length ? G.deck[s].pop() : null;
 }
-function drawCard(s) {
+function drawCard(s, opts) {
+  var _drawOpts = opts || {};
   if (G._turnStartDraw && G._turnStartDraw[s] && G._turnStartSkip && G._turnStartSkip[s]) {
     if (!G._turnStartSkipLogged || G._turnStartSkipLogged[s] !== G.turn) {
       G._turnStartSkipLogged = G._turnStartSkipLogged || {
@@ -41602,13 +41603,15 @@ function drawCard(s) {
   try {
     fireFx('draw', {
       s: s,
-      cid: cid
+      cid: cid,
+      turnStart: !!_drawOpts.turnStart
     });
   } catch (e) {}
   try {
     triggerCounter(opp(s), 'draw', {
       cid: cid,
-      cid2: cid
+      cid2: cid,
+      turnStart: !!_drawOpts.turnStart
     });
   } catch (e) {}
   return cid;
@@ -41705,7 +41708,7 @@ function _beginTurn() {
             G.skipDraw[s]--;
             G._turnStartSkip[s] = true;
           } else G._turnStartSkip[s] = false;
-          if (!(G.turn === 1 && s === G.first)) drawCard(s);
+          if (!(G.turn === 1 && s === G.first)) drawCard(s, { turnStart: true });
           try {
             fxResetDamageTrack(s);
           } catch (e) {}
