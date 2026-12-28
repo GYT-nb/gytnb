@@ -11,9 +11,10 @@
   --gold:#f2c14e;--silver:#cfdbe6;--red:#e8584f;--green:#5ecb8a;--blue:#5aa9e6;
   --cyan:#63d8e8;--purple:#b07be8;
 }
-*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
-  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;font-size:13px}
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;font-size:13px;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 #game{position:fixed;inset:0;display:block;cursor:crosshair}
 .ui{position:fixed;pointer-events:none;z-index:10}
 .ui>*{pointer-events:auto}
@@ -158,22 +159,26 @@ input.ai::placeholder{color:#667684}
 #accBadge{cursor:pointer;color:var(--gold);border-color:#7d6233}
 #accBadge:hover{background:rgba(242,193,78,.14)}
 /* ============ 平板触控适配 ============ */
-html,body{touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
-#touchUI{display:none;position:fixed;inset:0;z-index:15;pointer-events:none}
+html,body{touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#touchUI{display:none;position:fixed;inset:0;z-index:15;pointer-events:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.touch #touchUI{display:block}
 .joy{position:absolute;width:132px;height:132px;border-radius:50%;pointer-events:auto;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;outline:none;
   background:radial-gradient(circle,rgba(34,48,58,.58),rgba(12,18,24,.36));
   border:2px solid rgba(150,175,195,.4);box-shadow:0 4px 22px rgba(0,0,0,.45),inset 0 0 18px rgba(0,0,0,.35)}
 .joy::after{content:attr(data-label);position:absolute;bottom:-20px;left:0;right:0;text-align:center;
-  font-size:10px;color:rgba(200,215,225,.65);letter-spacing:1px}
+  font-size:10px;color:rgba(200,215,225,.65);letter-spacing:1px;pointer-events:none;-webkit-user-select:none;user-select:none}
 .joy .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#6a7d8c,#32414d);border:2px solid rgba(200,220,235,.55);
-  box-shadow:0 3px 12px rgba(0,0,0,.5);pointer-events:none}
+  box-shadow:0 3px 12px rgba(0,0,0,.5);pointer-events:none;-webkit-user-select:none;user-select:none}
 #joyL{left:26px;bottom:104px}
 #joyR{right:26px;bottom:104px}
 #joyR .knob{background:radial-gradient(circle at 35% 30%,#d49c52,#7a4f24);border-color:rgba(255,220,160,.65)}
 #tbtns{position:absolute;right:26px;bottom:252px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #tbtns button{width:68px;height:46px;font-size:12px;font-weight:700;border-radius:8px;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;outline:none;
   background:linear-gradient(180deg,rgba(40,52,62,.94),rgba(22,30,38,.94))}
 #tbtns button:active{transform:scale(.94)}
 #tbInteract{display:none;border-color:var(--gold)!important;color:#ffe2a8}
@@ -1757,12 +1762,43 @@ function bindJoy(id,onMove,onEnd){
     knob.style.transform=`translate(${dx}px,${dy}px)`;
     onMove(dx/max,dy/max,d/max);
   }
-  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
-    pid=e.pointerId;try{el.setPointerCapture(pid)}catch(_){}upd(e)});
+  function finish(e){
+    if(pid===null||e.pointerId!==pid)return;
+    pid=null;
+    try{el.releasePointerCapture(e.pointerId)}catch(_){}
+    knob.style.transform='translate(0,0)';
+    onEnd();
+  }
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  el.addEventListener('selectstart',e=>e.preventDefault());
+  el.addEventListener('dragstart',e=>e.preventDefault());
+  el.addEventListener('pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();
+    if(pid!==null)return;
+    pid=e.pointerId;
+    try{el.setPointerCapture(pid)}catch(_){}
+    upd(e);
+  });
   el.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;e.preventDefault();upd(e)});
-  let end=e=>{if(e.pointerId!==pid)return;pid=null;knob.style.transform='translate(0,0)';onEnd()};
-  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  el.addEventListener('pointerup',finish);
+  el.addEventListener('pointercancel',finish);
+  el.addEventListener('lostpointercapture',finish);
 }
+// 平板端防止长按/重复点按触发原生选中、标注与右键菜单
+(function(){
+  let tui=document.getElementById('touchUI');
+  if(tui){
+    ['contextmenu','selectstart','dragstart'].forEach(ev=>tui.addEventListener(ev,e=>e.preventDefault()));
+    tui.addEventListener('touchstart',e=>{
+      if(e.target&&e.target.closest&&e.target.closest('.joy'))e.preventDefault();
+    },{passive:false});
+  }
+  document.addEventListener('selectstart',e=>{if(touchMode)e.preventDefault()},{passive:false});
+  document.addEventListener('contextmenu',e=>{
+    if(touchMode&&e.target&&e.target.closest&&e.target.closest('#touchUI'))e.preventDefault();
+  });
+  document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+})();
 bindJoy('joyL',(x,y)=>{touchMove={x,y}},()=>{touchMove={x:0,y:0}});
 bindJoy('joyR',(x,y,mag)=>{touchAttack=true;touchAim=mag>.22?Math.atan2(y,x):null},()=>{touchAttack=false;touchAim=null});
 function toggleTouchMode(){setTouchMode(!touchMode)}
