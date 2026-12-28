@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>尸城边境 · ZOMBIE SIEGE</title>
+<style>
+:root{
+  --bg:#0c1014;--panel:rgba(18,24,30,.94);--panel2:rgba(26,34,42,.96);
+  --line:#34424e;--line2:#4b5e6d;--txt:#dbe5ec;--dim:#8b9aa7;
+  --gold:#f2c14e;--silver:#cfdbe6;--red:#e8584f;--green:#5ecb8a;--blue:#5aa9e6;
+  --cyan:#63d8e8;--purple:#b07be8;
+}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;font-size:13px}
+#game{position:fixed;inset:0;display:block;cursor:crosshair}
+.ui{position:fixed;pointer-events:none;z-index:10}
+.ui>*{pointer-events:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  box-shadow:0 8px 32px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(6px)}
+.panel-h{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;
+  border-bottom:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.05),transparent);
+  font-weight:700;letter-spacing:1px;font-size:13px}
+.panel-h .x{cursor:pointer;color:var(--dim);font-size:16px;line-height:1;padding:0 4px}
+.panel-h .x:hover{color:var(--red)}
+button{font-family:inherit;cursor:pointer;color:var(--txt);background:linear-gradient(180deg,#2b3844,#1e2832);
+  border:1px solid var(--line2);border-radius:4px;padding:5px 10px;font-size:12px;transition:.12s}
+button:hover{background:linear-gradient(180deg,#384a59,#273440);border-color:#6b8496}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:linear-gradient(180deg,#b7802c,#8a5a1c);border-color:#e0a94e;color:#fff7e6}
+button.primary:hover{background:linear-gradient(180deg,#cf9538,#a06b23)}
+button.buy{background:linear-gradient(180deg,#2a5a42,#1e4231);border-color:#4ea77a}
+button.buy:hover{background:linear-gradient(180deg,#347355,#26533d)}
+/* 顶栏 */
+#top{top:0;left:0;right:0;height:52px;display:flex;align-items:center;gap:14px;padding:0 14px;
+  background:linear-gradient(180deg,rgba(10,14,18,.96),rgba(10,14,18,.78));border-bottom:1px solid var(--line)}
+#top .logo{font-weight:800;letter-spacing:2px;font-size:15px;color:#f0f4f8;text-shadow:0 0 12px rgba(232,88,79,.5)}
+#top .logo span{color:var(--red)}
+.hpwrap{display:flex;align-items:center;gap:7px;min-width:210px}
+.hpbar{width:150px;height:13px;background:#1a2228;border:1px solid #44525e;border-radius:3px;overflow:hidden;position:relative}
+.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#b0342c,#e8584f,#ff7a6e);transition:width .2s}
+.hpbar b{position:absolute;inset:0;text-align:center;font-size:10px;line-height:11px;color:#fff;text-shadow:0 1px 2px #000}
+.res-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;flex:1}
+.res{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
+.res .ic{font-size:14px}
+.res b{color:#fff;font-weight:600}
+#top .right{display:flex;align-items:center;gap:10px}
+.badge{padding:3px 8px;border:1px solid var(--line2);border-radius:3px;background:rgba(0,0,0,.3);font-size:11px}
+.badge.warn{border-color:#a94b3e;color:#ff9a8e;background:rgba(169,75,62,.18)}
+/* 左侧栏 */
+#left{top:64px;left:12px;width:236px;display:flex;flex-direction:column;gap:10px}
+#quest{padding:10px 12px;font-size:12px;line-height:1.7}
+#quest h4{font-size:11px;color:var(--gold);letter-spacing:1px;margin-bottom:5px}
+#quest div{color:var(--dim)}
+#quest div b{color:var(--txt)}
+#equip{padding:10px 12px}
+#equip .er{display:flex;justify-content:space-between;align-items:center;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+#equip .er:last-child{border:0}
+#equip .k{color:var(--dim)}
+/* 右侧小地图 */
+#right{top:64px;right:12px;width:212px;display:flex;flex-direction:column;gap:10px}
+#minimap{display:block;width:188px;height:150px;border-radius:4px;background:#0b1116}
+#mmtitle{padding:6px 10px;font-size:11px;color:var(--dim);display:flex;justify-content:space-between}
+#mmlegend{display:flex;gap:8px;flex-wrap:wrap;padding:6px 10px;font-size:10px;color:var(--dim);border-top:1px solid var(--line)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:3px}
+/* 底部快捷栏 */
+#bottom{bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end;gap:8px}
+#hotbar{display:flex;gap:5px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.slot{width:54px;height:54px;border:1px solid var(--line2);border-radius:4px;background:rgba(10,15,20,.7);
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:.12s}
+.slot:hover{border-color:var(--gold);background:rgba(40,50,60,.8)}
+.slot.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px rgba(242,193,78,.35);background:rgba(70,55,30,.45)}
+.slot .n{position:absolute;top:2px;left:4px;font-size:9px;color:var(--dim)}
+.slot .cnt{position:absolute;bottom:2px;right:4px;font-size:10px;color:#fff;font-weight:700}
+.slot .gi{font-size:21px;line-height:1}
+.slot .gn{font-size:9px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;max-width:50px}
+#actions{display:flex;flex-direction:column;gap:5px}
+#actions button{min-width:64px;text-align:left;padding:6px 8px;font-size:11px}
+#actions button span{color:var(--gold);float:right;margin-left:6px}
+/* 交互提示 */
+#prompt{bottom:92px;left:50%;transform:translateX(-50%);padding:7px 16px;font-size:13px;
+  background:rgba(15,22,28,.92);border:1px solid var(--gold);border-radius:20px;color:#ffe2a8;
+  display:none;box-shadow:0 0 20px rgba(242,193,78,.18)}
+#toast{top:64px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center}
+.tst{padding:6px 14px;background:rgba(15,22,28,.94);border:1px solid var(--line2);border-radius:4px;
+  font-size:12px;animation:fade 3s forwards;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.tst.good{border-color:#4ea77a;color:#9df0c2}.tst.bad{border-color:#a94b3e;color:#ffaaa0}
+.tst.gold{border-color:#c99a3e;color:#ffe19a}
+@keyframes fade{0%{opacity:0;transform:translateY(-8px)}10%,80%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-6px)}}
+/* 弹窗 */
+#modal{position:fixed;inset:0;background:rgba(4,7,10,.62);display:none;align-items:center;justify-content:center;z-index:30}
+#modal.show{display:flex}
+#mwin{width:min(860px,94vw);max-height:86vh;display:flex;flex-direction:column;background:var(--panel2);
+  border:1px solid var(--line2);border-radius:8px;box-shadow:0 20px 70px rgba(0,0,0,.8)}
+#mbody{padding:12px 14px;overflow:auto;flex:1}
+.tabs{display:flex;gap:5px;padding:9px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs button{font-size:11px;padding:5px 11px}
+.tabs button.on{background:linear-gradient(180deg,#a87528,#80531a);border-color:#e0a94e;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:8px}
+.card{background:rgba(12,18,24,.72);border:1px solid var(--line);border-radius:5px;padding:9px 10px;display:flex;flex-direction:column;gap:6px}
+.card .cn{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+.card .cd{font-size:11px;color:var(--dim);line-height:1.5}
+.card .cf{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto}
+.card .cost{font-size:11px;color:var(--dim);line-height:1.5}
+.card .cost .ok{color:var(--green)}.card .cost .no{color:var(--red)}
+.card.locked{opacity:.55}
+.tag{font-size:10px;padding:1px 5px;border-radius:3px;border:1px solid var(--line2);color:var(--dim)}
+.tag.g{border-color:#4ea77a;color:#8be8b6}.tag.gold{border-color:#c99a3e;color:#ffe19a}
+.tag.red{border-color:#a94b3e;color:#ffaaa0}.tag.blue{border-color:#4a79a8;color:#9dcbf5}
+.hint{font-size:11px;color:var(--dim);margin-bottom:10px;line-height:1.7}
+.sec{font-size:12px;font-weight:700;color:var(--gold);margin:12px 0 7px;letter-spacing:1px;border-left:2px solid var(--gold);padding-left:7px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar{height:8px;background:#172027;border:1px solid #374652;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#3d8f63,#63d69a)}
+#intro{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 35%,#1b2530,#080c10 75%);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;text-align:center;padding:20px}
+#intro h1{font-size:42px;letter-spacing:8px;color:#f2f5f8;text-shadow:0 0 30px rgba(232,88,79,.55)}
+#intro h1 span{color:var(--red)}
+#intro p{color:var(--dim);max-width:620px;line-height:1.9;font-size:13px}
+#intro .keys{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:700px}
+#intro .keys div{background:rgba(255,255,255,.04);border:1px solid var(--line);padding:6px 10px;border-radius:4px;font-size:11px;color:var(--dim)}
+#intro .keys b{color:var(--gold)}
+#intro button{font-size:16px;padding:11px 42px;margin-top:8px}
+#death{position:fixed;inset:0;z-index:45;background:rgba(50,6,6,.72);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+#death h2{font-size:36px;color:#ff7e72;letter-spacing:6px;text-shadow:0 0 20px #000}
+/* ============ 邮箱账号与存档 ============ */
+input.ai{font-family:inherit;color:var(--txt);background:rgba(8,13,18,.9);border:1px solid var(--line2);
+  border-radius:4px;padding:9px 11px;font-size:13px;outline:none;width:100%;user-select:text;-webkit-user-select:text;
+  touch-action:auto;pointer-events:auto}
+input.ai:focus{border-color:var(--gold);box-shadow:0 0 0 1px rgba(242,193,78,.35)}
+input.ai::placeholder{color:#667684}
+.authbox{width:min(430px,100%);background:var(--panel2);border:1px solid var(--line2);border-radius:8px;
+  padding:14px 16px;text-align:left;box-shadow:0 10px 36px rgba(0,0,0,.55)}
+.authbox .at{font-weight:700;color:var(--gold);letter-spacing:1px;font-size:13px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.authbox .at small{font-weight:400;color:var(--dim);letter-spacing:0;font-size:10px}
+.auth-tabs{display:flex;gap:6px;margin-bottom:10px}
+.auth-tabs button{flex:1;padding:7px 0;font-size:12px}
+.auth-tabs button.on{background:linear-gradient(180deg,#a87528,#80531a);border-color:#e0a94e;color:#fff}
+.frow{display:flex;flex-direction:column;gap:5px;margin-bottom:9px}
+.frow label{font-size:11px;color:var(--dim)}
+.pwrow{display:flex;gap:6px;align-items:center}
+.pwrow input{flex:1}
+.pwrow button{padding:8px 9px;font-size:11px;white-space:nowrap}
+.auth-msg{font-size:11px;min-height:16px;margin:2px 0 8px;line-height:1.5}
+.auth-msg.err{color:#ff9e93}.auth-msg.ok{color:#9df0c2}
+.auth-sub{display:flex;gap:8px;flex-wrap:wrap}
+.auth-sub button{flex:1;padding:9px 12px;font-size:13px}
+.auth-foot{margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);font-size:10px;color:var(--dim);line-height:1.6}
+.auth-info{font-size:12px;color:var(--txt);line-height:1.8;margin-bottom:10px}
+.auth-info b{color:var(--gold)}
+.slot-card .sc-h{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.slot-card .sc-m{font-size:11px;color:var(--dim);line-height:1.6}
+.slot-card .sc-b{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.slot-card .sc-b button{padding:5px 9px;font-size:11px}
+.slot-card .sc-b button.danger{border-color:#a94b3e;color:#ffaaa0}
+#accBadge{cursor:pointer;color:var(--gold);border-color:#7d6233}
+#accBadge:hover{background:rgba(242,193,78,.14)}
+/* ============ 平板触控适配 ============ */
+html,body{touch-action:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#touchUI{display:none;position:fixed;inset:0;z-index:15;pointer-events:none}
+body.touch #touchUI{display:block}
+.joy{position:absolute;width:132px;height:132px;border-radius:50%;pointer-events:auto;touch-action:none;
+  background:radial-gradient(circle,rgba(34,48,58,.58),rgba(12,18,24,.36));
+  border:2px solid rgba(150,175,195,.4);box-shadow:0 4px 22px rgba(0,0,0,.45),inset 0 0 18px rgba(0,0,0,.35)}
+.joy::after{content:attr(data-label);position:absolute;bottom:-20px;left:0;right:0;text-align:center;
+  font-size:10px;color:rgba(200,215,225,.65);letter-spacing:1px}
+.joy .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#6a7d8c,#32414d);border:2px solid rgba(200,220,235,.55);
+  box-shadow:0 3px 12px rgba(0,0,0,.5);pointer-events:none}
+#joyL{left:26px;bottom:104px}
+#joyR{right:26px;bottom:104px}
+#joyR .knob{background:radial-gradient(circle at 35% 30%,#d49c52,#7a4f24);border-color:rgba(255,220,160,.65)}
+#tbtns{position:absolute;right:26px;bottom:252px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#tbtns button{width:68px;height:46px;font-size:12px;font-weight:700;border-radius:8px;touch-action:none;
+  background:linear-gradient(180deg,rgba(40,52,62,.94),rgba(22,30,38,.94))}
+#tbtns button:active{transform:scale(.94)}
+#tbInteract{display:none;border-color:var(--gold)!important;color:#ffe2a8}
+#touchToggle{position:fixed;top:58px;right:12px;z-index:20;padding:5px 9px;font-size:11px}
+body.touch #bottom{bottom:10px;left:0;right:0;transform:none;justify-content:center}
+body.touch #actions{position:fixed;top:58px;left:50%;transform:translateX(-50%);flex-direction:row;gap:6px}
+body.touch #actions button{min-width:auto;padding:8px 13px;font-size:12px;border-radius:6px}
+body.touch #actions button span{display:none}
+body.touch #hotbar{gap:6px;padding:7px}
+body.touch .slot{width:60px;height:60px}
+body.touch .slot .gi{font-size:24px}
+body.touch .slot .gn{font-size:10px;max-width:56px}
+body.touch #prompt{bottom:250px;font-size:13px;padding:9px 18px}
+body.touch #toast{top:108px}
+body.touch #left{top:102px;width:200px}
+body.touch #right{top:102px;width:182px}
+body.touch #minimap{width:158px;height:126px}
+body.touch button{padding:8px 13px;font-size:13px}
+body.touch .tabs button{padding:8px 14px;font-size:12px}
+body.touch #mwin{width:min(980px,96vw);max-height:90vh}
+body.touch #mbody{padding:14px 16px;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+body.touch .card{padding:12px}
+body.touch .panel-h{padding:12px 16px}
+body.touch .panel-h .x{padding:6px 10px;font-size:20px}
+body.touch #intro h1{font-size:34px}
+body.touch .authbox input.ai{font-size:16px;padding:11px 12px}
+body.touch .authbox button{padding:10px 14px;font-size:13px}
+body.touch .slot-card .sc-b button{padding:9px 12px;font-size:12px}
+#intro{overflow:auto;justify-content:flex-start;padding:18px 16px 28px}
+#intro h1{margin-top:4px}
+@media(max-height:840px){
+  #intro{gap:9px}#intro h1{font-size:30px}#intro p{font-size:11px;line-height:1.6}
+  #intro .keys{display:none}
+}
+@media(max-width:1100px){
+  #left{width:190px}#right{width:170px}#minimap{width:146px;height:116px}
+  #top{gap:8px;padding:0 10px}.hpwrap{min-width:150px}.hpbar{width:110px}
+  .res{gap:2px;font-size:11px}.res .ic{font-size:12px}
+  body.touch #left{width:176px}body.touch #right{width:164px}body.touch #minimap{width:140px;height:112px}
+}
+@media(max-width:820px){
+  #left,#right,#top .right{display:none}
+  #intro h1{font-size:28px}#intro p{font-size:12px}
+  .joy{width:116px;height:116px}.joy .knob{width:48px;height:48px;margin:-24px 0 0 -24px}
+  #joyL{left:16px;bottom:96px}#joyR{right:16px;bottom:96px}#tbtns{right:16px;bottom:228px}
+  body.touch .slot{width:52px;height:52px}
+}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="top" class="ui">
+  <div class="logo">尸城<span>边境</span></div>
+  <div class="hpwrap"><span style="color:var(--red)">❤</span><div class="hpbar"><i id="hpfill" style="width:100%"></i><b id="hptxt">100 / 100</b></div></div>
+  <div class="res-row" id="resbar"></div>
+  <div class="right"><span class="badge" id="waveBadge">尸潮倒计时 90s</span><span class="badge" id="clock">第1天 08:00</span><span class="badge" id="accBadge" onclick="openModal('save')">访客</span></div>
+</div>
+<div id="left" class="ui">
+  <div class="panel" id="equip"></div>
+  <div class="panel" id="quest"></div>
+</div>
+<div id="right" class="ui">
+  <div class="panel">
+    <div id="mmtitle"><span>区域地图</span><span id="posTxt">0,0</span></div>
+    <canvas id="minimap" width="188" height="150"></canvas>
+    <div id="mmlegend"><span><i class="dot" style="background:#f2c14e"></i>主城</span><span><i class="dot" style="background:#5ecb8a"></i>树场</span><span><i class="dot" style="background:#b07be8"></i>遗址</span><span><i class="dot" style="background:#5aa9e6"></i>领地</span><span><i class="dot" style="background:#e8584f"></i>丧尸</span></div>
+  </div>
+</div>
+<div id="bottom" class="ui">
+  <div id="actions">
+    <button onclick="openModal('craft')">合成 <span>C</span></button>
+    <button onclick="openModal('trade')">交易 <span>B</span></button>
+    <button onclick="openModal('tree')">树场 <span>G</span></button>
+    <button onclick="openModal('territory')">领地 <span>T</span></button>
+    <button onclick="openModal('defense')">防务 <span>V</span></button>
+    <button onclick="openModal('save')">存档 <span>💾</span></button>
+  </div>
+  <div id="hotbar"></div>
+</div>
+<div id="prompt" class="ui" onclick="if(buildMode){buildMode=null;toast('已取消建造')}" style="cursor:pointer"></div>
+<div id="toast" class="ui"></div>
+<button id="touchToggle" onclick="toggleTouchMode()">📱 触控模式</button>
+<div id="touchUI">
+  <div class="joy" id="joyL" data-label="移动"><div class="knob"></div></div>
+  <div class="joy" id="joyR" data-label="瞄准 · 攻击"><div class="knob"></div></div>
+  <div id="tbtns">
+    <button id="tbInteract" onclick="interact()">交互</button>
+    <button id="tbHeal" onclick="touchHeal()">治疗</button>
+    <button id="tbDash" onclick="dash()">闪避</button>
+    <button id="tbReload" onclick="reload()">换弹</button>
+  </div>
+</div>
+<div id="modal"><div id="mwin"><div class="panel-h"><span id="mtitle">面板</span><span class="x" onclick="closeModal()">✕</span></div><div id="tabs" class="tabs"></div><div id="mbody"></div></div></div>
+<div id="intro">
+  <h1>尸城<span>边境</span></h1>
+  <p>你是一名幸存者，出生在最后的围墙主城。城内有商人、树场、锻造台与守备队；<b>城门紧闭，靠近并朝门外移动或按 E 才会开启</b>。城外是无限延伸的荒原，无树、只有金属矿脉与工厂、幸存者营地、研究所等遗址；玩家所到之处方圆 10 格自动生成新地图。收集资源、合成装备、搜刮遗址、建立城外领地并训练保卫部队。</p>
+  <div class="keys">
+    <div><b>平板触控</b> 左摇杆移动 · 右摇杆瞄准并攻击</div><div><b>点按快捷栏</b> 切换武器</div>
+    <div><b>交互 / 治疗 / 闪避</b> 右下触控键</div><div><b>WASD</b> 移动 · <b>左键</b> 攻击</div>
+    <div><b>1~6</b> 快捷栏</div><div><b>E</b> 交互 · <b>R</b> 换弹 · <b>空格</b> 闪避</div>
+    <div><b>C</b> 合成</div><div><b>B</b> 交易</div><div><b>G</b> 树场</div><div><b>T</b> 领地</div><div><b>V</b> 防务</div>
+  </div>
+  <div id="authBox" class="authbox"></div>
+  <div class="row" style="justify-content:center">
+    <button class="primary" id="introMain" onclick="startGame()">进入主城</button>
+    <button id="introNew" style="display:none" onclick="startNewGame()">开始新游戏</button>
+  </div>
+</div>
+<div id="death"><h2>你 已 阵 亡</h2><p style="color:#e6c5c2">身体被撕碎，守备队将你拖回主城救治……（损失 10% 银子）</p><button class="primary" onclick="respawn()">在主城复活</button></div>
+<script>
+// ===================== 核心配置 =====================
+const CHUNK=420, GEN_RADIUS=10, KEEP_RADIUS=14, CITY={x:0,y:0,w:1120,h:880}, TERR={x:1080,y:-260,w:520,h:440};
+const RUIN_TYPES={
+  factory:{n:'工厂遗址',col:'#d98a4e',desc:'锈蚀的流水线与高炉，残留金属原料与工业合金。',
+    pool:['iron','iron','copper','silicon','steel','powder'],cnt:[3,9],silver:[20,65],lv:2,spots:4},
+  survivor:{n:'幸存者营地',col:'#79d67c',desc:'匆忙遗弃的帐篷与篝火，还能找到食物、草药与急救物资。',
+    pool:['food','food','herb','wood','leather','bandage'],cnt:[2,7],silver:[10,45],lv:1,spots:3},
+  lab:{n:'研究所遗址',col:'#63d8e8',desc:'破碎的实验楼与低温柜，偶尔藏有硅晶与钻石样本。',
+    pool:['silicon','silicon','diamond','powder','steel','medkit'],cnt:[2,6],silver:[30,90],lv:3,spots:4},
+  depot:{n:'军用补给站',col:'#e8584f',desc:'军方撤离前的武装据点，弹药与制式装备储备丰厚。',
+    pool:['ammo','ammo','steel','iron','powder','medkit'],cnt:[3,10],silver:[40,120],lv:3,spots:4},
+  market:{n:'坍塌商业区',col:'#b07be8',desc:'坍毁的商厦与废弃车辆，收银台与保险箱里仍有货币。',
+    pool:['silver','gold','food','leather','wood','ammo'],cnt:[2,6],silver:[45,140],lv:2,spots:3}
+};
+const RUIN_KEYS=Object.keys(RUIN_TYPES);
+const RES={
+  iron:{n:'铁',i:'⛓',c:'#9eabb8',v:8}, copper:{n:'铜',i:'●',c:'#d98a4e',v:6},
+  silicon:{n:'硅',i:'◆',c:'#7fd8e8',v:12}, diamond:{n:'钻石',i:'💎',c:'#8be9ff',v:90},
+  gold:{n:'金子',i:'🪙',c:'#ffd35c',v:100}, silver:{n:'银子',i:'🪙',c:'#dbe4ee',v:1},
+  wood:{n:'木材',i:'🪵',c:'#b98a55',v:3}, stone:{n:'石头',i:'🪨',c:'#8e96a0',v:2},
+  food:{n:'食物',i:'🍖',c:'#e88b6a',v:5}, herb:{n:'草药',i:'🌿',c:'#79d67c',v:7},
+  leather:{n:'皮革',i:'🟫',c:'#b07a4e',v:9}, powder:{n:'火药',i:'✦',c:'#d46a5a',v:14},
+  steel:{n:'钢锭',i:'▬',c:'#c2d0dc',v:26}, ammo:{n:'弹药',i:'◈',c:'#f0c060',v:16}
+};
+const RKEYS=Object.keys(RES);
+const ITEMS={
+  wood_sword:{n:'木剑',t:'weapon',mat:'wood',dmg:13,range:52,cd:.42,g:'🗡',desc:'粗糙但趁手的近战武器'},
+  stone_sword:{n:'石剑',t:'weapon',mat:'stone',dmg:20,range:54,cd:.42,g:'🗡',desc:'打磨过的石刃'},
+  copper_sword:{n:'铜剑',t:'weapon',mat:'copper',dmg:30,range:58,cd:.38,g:'⚔',desc:'青铜铸造，锋利轻巧'},
+  iron_sword:{n:'铁剑',t:'weapon',mat:'iron',dmg:44,range:62,cd:.35,g:'⚔',desc:'守卫制式长剑'},
+  steel_sword:{n:'钢剑',t:'weapon',mat:'steel',dmg:66,range:66,cd:.32,g:'⚔',desc:'百炼钢刃，斩甲如泥'},
+  diamond_sword:{n:'钻石剑',t:'weapon',mat:'diamond',dmg:105,range:70,cd:.28,g:'⚔',desc:'晶体刃口，末世神器'},
+  wood_axe:{n:'木斧',t:'axe',mat:'wood',pow:1,g:'🪓',desc:'砍树效率一般'},
+  copper_axe:{n:'铜斧',t:'axe',mat:'copper',pow:2,g:'🪓',desc:'伐木速度提升'},
+  iron_axe:{n:'铁斧',t:'axe',mat:'iron',pow:3,g:'🪓',desc:'坚硬斧刃'},
+  steel_axe:{n:'钢斧',t:'axe',mat:'steel',pow:5,g:'🪓',desc:'轻松劈开粗干'},
+  diamond_axe:{n:'钻石斧',t:'axe',mat:'diamond',pow:8,g:'🪓',desc:'无坚不摧的伐木器'},
+  copper_pick:{n:'铜镐',t:'pick',mat:'copper',pow:2,lv:1,g:'⛏',desc:'可采 1~2 级矿脉'},
+  iron_pick:{n:'铁镐',t:'pick',mat:'iron',pow:3,lv:2,g:'⛏',desc:'可采 1~3 级矿脉'},
+  steel_pick:{n:'钢镐',t:'pick',mat:'steel',pow:5,lv:3,g:'⛏',desc:'可采 1~4 级矿脉'},
+  diamond_pick:{n:'钻石镐',t:'pick',mat:'diamond',pow:8,lv:4,g:'⛏',desc:'可采全部 5 级矿脉'},
+  pistol:{n:'手枪',t:'gun',dmg:38,range:340,cd:.42,ammo:1,spread:.05,g:'🔫',desc:'9mm 半自动，轻便可靠',ammoType:'ammo'},
+  shotgun:{n:'霰弹枪',t:'gun',dmg:18,pellets:6,range:220,cd:.85,ammo:1,spread:.22,g:'🔫',desc:'近距离一发撕裂尸群',ammoType:'ammo'},
+  rifle:{n:'突击步枪',t:'gun',dmg:52,range:460,cd:.16,ammo:1,spread:.07,g:'🔫',desc:'全自动火力压制',ammoType:'ammo'},
+  sniper:{n:'狙击枪',t:'gun',dmg:180,range:700,cd:1.3,ammo:1,spread:.01,pierce:3,g:'🔫',desc:'贯穿三具丧尸，专杀暴君',ammoType:'ammo'},
+  leather_armor:{n:'皮甲',t:'armor',def:.12,hp:0,g:'🥋',desc:'轻便护甲，减伤 12%'},
+  iron_armor:{n:'铁甲',t:'armor',def:.26,hp:0,g:'🛡',desc:'板甲护身，减伤 26%'},
+  steel_armor:{n:'钢甲',t:'armor',def:.40,hp:0,g:'🛡',desc:'重型铠甲，减伤 40%'},
+  diamond_armor:{n:'钻石甲',t:'armor',def:.55,hp:0,g:'🛡',desc:'传奇护甲，减伤 55%'},
+  bandage:{n:'绷带',t:'use',heal:20,g:'🩹',desc:'恢复 20 点生命'},
+  medkit:{n:'医疗包',t:'use',heal:55,g:'🧰',desc:'恢复 55 点生命'}
+};
+const RECIPES=[
+  {id:'ammo',out:'ammo',cnt:12,cost:{powder:1,copper:1},cat:'弹药',st:'forge'},
+  {id:'steel',out:'steel',cnt:1,cost:{iron:3,silicon:1},cat:'材料',st:'forge'},
+  {id:'powder',out:'powder',cnt:2,cost:{stone:2,silicon:1},cat:'材料',st:'forge'},
+  {id:'bandage',out:'bandage',cnt:2,cost:{herb:3,leather:1},cat:'医疗',st:'forge'},
+  {id:'medkit',out:'medkit',cnt:1,cost:{herb:5,leather:2,wood:1},cat:'医疗',st:'forge'},
+  {id:'wood_sword',out:'wood_sword',cnt:1,cost:{wood:3},cat:'近战',st:'forge'},
+  {id:'stone_sword',out:'stone_sword',cnt:1,cost:{wood:2,stone:3},cat:'近战',st:'forge'},
+  {id:'copper_sword',out:'copper_sword',cnt:1,cost:{copper:4,wood:2},cat:'近战',st:'forge'},
+  {id:'iron_sword',out:'iron_sword',cnt:1,cost:{iron:5,wood:2,leather:1},cat:'近战',st:'forge'},
+  {id:'steel_sword',out:'steel_sword',cnt:1,cost:{steel:4,iron:2,leather:2},cat:'近战',st:'forge'},
+  {id:'diamond_sword',out:'diamond_sword',cnt:1,cost:{diamond:3,steel:3,leather:2},cat:'近战',st:'forge'},
+  {id:'wood_axe',out:'wood_axe',cnt:1,cost:{wood:3,stone:1},cat:'工具',st:'forge'},
+  {id:'copper_axe',out:'copper_axe',cnt:1,cost:{copper:3,wood:2},cat:'工具',st:'forge'},
+  {id:'iron_axe',out:'iron_axe',cnt:1,cost:{iron:4,wood:2},cat:'工具',st:'forge'},
+  {id:'steel_axe',out:'steel_axe',cnt:1,cost:{steel:3,wood:2},cat:'工具',st:'forge'},
+  {id:'diamond_axe',out:'diamond_axe',cnt:1,cost:{diamond:2,steel:2},cat:'工具',st:'forge'},
+  {id:'copper_pick',out:'copper_pick',cnt:1,cost:{copper:4,wood:2},cat:'工具',st:'forge'},
+  {id:'iron_pick',out:'iron_pick',cnt:1,cost:{iron:5,wood:2},cat:'工具',st:'forge'},
+  {id:'steel_pick',out:'steel_pick',cnt:1,cost:{steel:4,iron:2},cat:'工具',st:'forge'},
+  {id:'diamond_pick',out:'diamond_pick',cnt:1,cost:{diamond:3,steel:3},cat:'工具',st:'forge'},
+  {id:'pistol',out:'pistol',cnt:1,cost:{iron:3,copper:2,powder:2,wood:1},cat:'枪械',st:'forge'},
+  {id:'shotgun',out:'shotgun',cnt:1,cost:{iron:6,steel:2,wood:3,powder:3},cat:'枪械',st:'forge'},
+  {id:'rifle',out:'rifle',cnt:1,cost:{steel:5,iron:3,wood:3,silicon:2,powder:4},cat:'枪械',st:'forge'},
+  {id:'sniper',out:'sniper',cnt:1,cost:{steel:8,diamond:2,silicon:3,wood:4},cat:'枪械',st:'forge'},
+  {id:'leather_armor',out:'leather_armor',cnt:1,cost:{leather:6,herb:2},cat:'护甲',st:'forge'},
+  {id:'iron_armor',out:'iron_armor',cnt:1,cost:{iron:8,leather:4},cat:'护甲',st:'forge'},
+  {id:'steel_armor',out:'steel_armor',cnt:1,cost:{steel:7,iron:3,leather:3},cat:'护甲',st:'forge'},
+  {id:'diamond_armor',out:'diamond_armor',cnt:1,cost:{diamond:5,steel:5,leather:4},cat:'护甲',st:'forge'}
+];
+const BUILDINGS={
+  wall:{n:'领地围墙',g:'🧱',cost:{stone:6,wood:3},silver:20,hp:220,desc:'阻挡丧尸，自动修复'},
+  tower:{n:'箭塔',g:'🗼',cost:{stone:10,wood:6,iron:4},silver:80,hp:320,desc:'自动射击范围内丧尸'},
+  barracks:{n:'兵营',g:'🏕',cost:{wood:14,stone:10,iron:4},silver:160,hp:400,desc:'训练民兵与弩手，每座+8部队上限'},
+  armory:{n:'军械库',g:'🏭',cost:{steel:4,iron:8,wood:10},silver:260,hp:450,desc:'训练枪手与重甲卫，解锁高级兵种'},
+  forge:{n:'领地锻炉',g:'⚒',cost:{stone:12,iron:6,wood:6},silver:120,hp:300,desc:'在领地内直接使用合成台'},
+  keep:{n:'领地主堡',g:'🏰',cost:{stone:24,iron:14,wood:18},silver:400,hp:900,desc:'领地核心，提升部队上限与产出'}
+};
+const TROOPS={
+  militia:{n:'民兵',silver:35,food:2,need:'barracks',hp:70,dmg:12,range:46,cd:.8,spd:90,col:'#c49b6c',desc:'近战肉盾，便宜量大'},
+  archer:{n:'弩手',silver:70,food:3,wood:2,iron:1,need:'barracks',hp:55,dmg:22,range:240,cd:1.05,spd:84,col:'#7fbf7f',desc:'远程精准射击'},
+  gunner:{n:'枪手',silver:140,food:4,ammo:8,need:'armory',hp:85,dmg:42,range:300,cd:.55,spd:82,col:'#6fb2e8',desc:'制式步枪火力'},
+  guard:{n:'重甲卫',silver:230,food:5,steel:2,need:'armory',hp:220,dmg:34,range:52,cd:.85,spd:70,armor:.35,col:'#c7d4e0',desc:'重甲精英，减伤 35%'}
+};
+const ZOMBIES={
+  1:{n:'行尸',hp:48,spd:42,dmg:9,r:13,armor:0,col:'#8a9c82',skin:'#8ea587',silver:[3,7],drop:['herb','leather']},
+  2:{n:'疾行者',hp:68,spd:92,dmg:13,r:12,armor:0,col:'#a85b52',skin:'#a7b68d',silver:[6,12],drop:['leather','food']},
+  3:{n:'铁甲尸',hp:180,spd:38,dmg:22,r:16,armor:.32,col:'#5c6d7a',skin:'#7d947f',silver:[14,24],drop:['iron','steel','ammo']},
+  4:{n:'腐酸者',hp:145,spd:52,dmg:18,r:15,armor:.1,col:'#5ea558',skin:'#7ec46a',silver:[20,32],drop:['herb','silicon','powder']},
+  5:{n:'暴君',hp:820,spd:48,dmg:40,r:26,armor:.45,col:'#7b3b52',skin:'#9d6870',silver:[70,130],drop:['diamond','gold','steel']}
+};
+const NPCS=[
+  {id:'trader',n:'商人 · 老杰克',role:'商业型',x:-310,y:-100,col:'#e8b85c',icon:'💼',tip:'交易铁、铜、硅、钻石、金子、银子与各类物资'},
+  {id:'forester',n:'林务员 · 艾拉',role:'树场',x:250,y:205,col:'#68c47e',icon:'🌳',tip:'按树的数量兑换钱，购买树苗与扩建树场'},
+  {id:'defender',n:'守备队长 · 铁壁',role:'防守型',x:-300,y:-290,col:'#6fa8e0',icon:'🛡',tip:'雇佣守卫、修复城防、领取清剿任务'},
+  {id:'smith',n:'锻造师 · 炉火',role:'合成',x:310,y:-280,col:'#e88055',icon:'⚒',tip:'使用锻造台合成武器、工具、枪械与护甲'},
+  {id:'surveyor',n:'拓荒官 · 玛莎',role:'领地',x:110,y:320,col:'#9b8de8',icon:'🗺',tip:'购买城外领地契约、管理领地与部队'}
+];
+const ORES=[
+  {res:'copper',n:'铜矿',lv:1,col:'#d98a4e',cnt:[5,9]},
+  {res:'iron',n:'铁矿',lv:2,col:'#9eabb8',cnt:[5,9]},
+  {res:'silicon',n:'硅矿',lv:2,col:'#7fd8e8',cnt:[3,6]},
+  {res:'silver',n:'银矿',lv:3,col:'#dbe4ee',cnt:[3,6]},
+  {res:'gold',n:'金矿',lv:4,col:'#ffd35c',cnt:[2,5]},
+  {res:'diamond',n:'钻石矿',lv:5,col:'#8be9ff',cnt:[1,3]}
+];
+// ===================== 全局状态 =====================
+let P,world,keys={},mouse={x:0,y:0,down:false},cam={x:0,y:0},T=0,day=1,clockT=0,wave=0,waveT=90;
+let modal=null,modalTab='',buildMode=null,savedGold=0,savedSilver=0,gameOn=false;
+let gateT={south:0,north:0},chunkCheckT=0,activeRuin=null;
+let touchMode=false,touchMove={x:0,y:0},touchAim=null,touchAttack=false;
+let particles=[],floaters=[],bullets=[],acid=[],bloodDecals=[];
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const mm=document.getElementById('minimap'),mctx=mm.getContext('2d');
+function rnd(a,b){return a+Math.random()*(b-a)}
+function ri(a,b){return Math.floor(rnd(a,b+1))}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function dist(x1,y1,x2,y2){return Math.hypot(x2-x1,y2-y1)}
+function silverOf(){return P.res.silver+P.res.gold*100}
+function paySilver(n){let g=Math.min(P.res.gold,Math.floor(n/100));P.res.gold-=g;n-=g*100;if(P.res.silver<n)return false;P.res.silver-=n;return true}
+function addSilver(n){P.res.gold+=Math.floor(n/100);P.res.silver+=n%100}
+function hasCost(cost){for(let k in cost)if((P.res[k]||0)<cost[k])return false;return true}
+function takeCost(cost){for(let k in cost)P.res[k]-=cost[k]}
+function giveRes(k,n){P.res[k]=(P.res[k]||0)+n}
+function toast(msg,cls=''){let box=document.getElementById('toast');
+  while(box.children.length>=5)box.removeChild(box.firstChild);
+  let d=document.createElement('div');d.className='tst '+cls;d.textContent=msg;
+  box.appendChild(d);setTimeout(()=>d.remove(),3000)}
+function floater(x,y,txt,col='#fff'){floaters.push({x,y,txt,col,t:1})}
+function burst(x,y,n,col,spd=90,size=3){for(let i=0;i<n;i++){let a=rnd(0,6.283),s=rnd(spd*.3,spd);
+  particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(.25,.65),max:.65,col,size:rnd(size*.5,size)})}}
+
+// ===================== 邮箱账号与本地存档 =====================
+const ACC_KEY='zs_accounts_v1', SESS_KEY='zs_session_v1', GUEST_KEY='zs_guest_save_v1';
+const SAVE_SLOTS=3, AUTOSAVE_MS=20000;
+let authMode='register', lastAutoAt=0;
+function lsGet(k){try{let v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('浏览器存储不可用，无法保存进度','bad');return false}}
+function loadAccounts(){let a=lsGet(ACC_KEY);return a&&typeof a==='object'?a:{}}
+function saveAccounts(a){return lsSet(ACC_KEY,a)}
+function sessionEmail(){try{return localStorage.getItem(SESS_KEY)||''}catch(e){return ''}}
+function setSession(email){try{if(email)localStorage.setItem(SESS_KEY,email);else localStorage.removeItem(SESS_KEY)}catch(e){}}
+function currentAccount(){let e=sessionEmail();if(!e)return null;let a=loadAccounts();return a[e]||null}
+function normEmail(s){return String(s||'').trim().toLowerCase()}
+function hashPw(pw,salt){
+  let s=salt+'|'+pw+'|zombie-siege-v1';
+  for(let i=0;i<260;i++){
+    let h=2166136261;
+    for(let j=0;j<s.length;j++){h^=s.charCodeAt(j);h=Math.imul(h,16777619)}
+    s=(h>>>0).toString(36)+s.length.toString(36);
+  }
+  return s;
+}
+function registerAccount(email,pw){
+  email=normEmail(email);let A=loadAccounts();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return {ok:false,msg:'请输入有效的邮箱地址'};
+  if(String(pw).length<6)return {ok:false,msg:'密码至少需要 6 位'};
+  if(A[email])return {ok:false,msg:'该邮箱已注册，请直接登录'};
+  let salt=Math.random().toString(36).slice(2,10);
+  A[email]={email,pw:salt+':'+hashPw(pw,salt),created:Date.now(),slots:Array(SAVE_SLOTS).fill(null)};
+  if(!saveAccounts(A))return {ok:false,msg:'存储失败，请检查浏览器设置'};
+  setSession(email);return {ok:true,msg:'注册成功，已自动登录'};
+}
+function loginAccount(email,pw){
+  email=normEmail(email);let A=loadAccounts(),a=A[email];
+  if(!a)return {ok:false,msg:'该邮箱尚未注册，请先注册'};
+  let salt=(a.pw||'').split(':')[0];
+  if(hashPw(String(pw),salt)!==(a.pw||'').split(':')[1])return {ok:false,msg:'密码错误，请重试'};
+  if(!Array.isArray(a.slots))a.slots=Array(SAVE_SLOTS).fill(null);
+  setSession(email);return {ok:true,msg:'登录成功'};
+}
+function logoutAccount(){
+  if(gameOn)autoSave();
+  setSession('');lastAutoAt=0;renderAuthBox();updateUI();
+  if(modal==='save')renderModal();
+  toast('已退出登录，进度仍保留在本机存档中','');
+}
+// 存档序列化：分块状态 + 实体纯数据（区块地形由确定性哈希重建）
+function buildSave(){
+  return {v:2,at:Date.now(),day,clockT,wave,waveT,T,gateT:{...gateT},
+    P:JSON.parse(JSON.stringify(P)),
+    world:{
+      chunks:Object.values(world.chunks).map(ch=>({cx:ch.cx,cy:ch.cy,
+        ores:ch.ores.map(o=>[o.amount,o.respawn]),ruins:ch.ruins.map(r=>r.looted)})),
+      zombies:world.zombies.map(z=>({x:z.x,y:z.y,lv:z.lv,hp:z.hp,maxhp:z.maxhp,dir:z.dir,walk:z.walk,atkCd:z.atkCd,hurt:z.hurt,acidCd:z.acidCd,id:z.id})),
+      troops:JSON.parse(JSON.stringify(world.troops)),
+      guards:JSON.parse(JSON.stringify(world.guards)),
+      builds:JSON.parse(JSON.stringify(world.builds)),
+      trees:JSON.parse(JSON.stringify(world.trees)),
+      saplings:world.saplings,treeLv:world.treeLv,treeFunds:world.treeFunds
+    }};
+}
+function applySave(s){
+  if(!s||!s.P||!s.world){toast('存档数据损坏，已开始新游戏','bad');initGame();return false}
+  initGame();
+  Object.assign(P,s.P);
+  let defaults={iron:0,copper:0,silicon:0,diamond:0,gold:0,silver:120,wood:6,stone:0,food:8,herb:2,leather:0,powder:0,steel:0,ammo:0};
+  P.res=Object.assign(defaults,s.P.res||{});
+  P.inv=s.P.inv||{};P.hotbar=Array.isArray(s.P.hotbar)&&s.P.hotbar.length===6?s.P.hotbar:['wood_sword','wood_axe','copper_pick','bandage',null,null];
+  P.hp=clamp(Number(s.P.hp)||100,1,P.maxhp||100);
+  ensureChunks(P.x,P.y);
+  if(Array.isArray(s.world.chunks)){
+    let map={};for(let cs of s.world.chunks)map[chunkId(cs.cx,cs.cy)]=cs;
+    for(let id in world.chunks){
+      let ch=world.chunks[id],cs=map[id];if(!cs)continue;
+      if(Array.isArray(cs.ores))ch.ores.forEach((o,i)=>{let a=cs.ores[i];if(a){o.amount=a[0];o.respawn=a[1]||0}});
+      if(Array.isArray(cs.ruins))ch.ruins.forEach((r,i)=>{if(cs.ruins[i])r.looted=cs.ruins[i].slice()});
+    }
+  }else{
+    if(Array.isArray(s.world.ores)){
+      world.ores=JSON.parse(JSON.stringify(s.world.ores));
+      for(let o of world.ores){let id=o.chunk||chunkId(Math.floor(o.x/CHUNK),Math.floor(o.y/CHUNK));let c=world.chunks[id];if(c)c.ores.push(o)}
+    }
+    if(Array.isArray(s.world.debris))world.debris=JSON.parse(JSON.stringify(s.world.debris));
+    if(Array.isArray(s.world.ruins))world.ruins=JSON.parse(JSON.stringify(s.world.ruins));
+  }
+  for(let k of ['zombies','troops','guards','builds','trees'])
+    if(Array.isArray(s.world[k]))world[k]=JSON.parse(JSON.stringify(s.world[k]));
+  world.saplings=s.world.saplings||0;world.treeLv=s.world.treeLv||1;world.treeFunds=s.world.treeFunds||0;
+  gateT=s.gateT||{south:0,north:0};
+  day=s.day||1;clockT=s.clockT==null?20:s.clockT;wave=s.wave||0;waveT=s.waveT==null?90:s.waveT;T=s.T||0;
+  cam.x=P.x;cam.y=P.y;lastAutoAt=Date.now();
+  gameOn=true;document.getElementById('intro').style.display='none';
+  document.getElementById('death').style.display='none';closeModal();
+  particles=[];floaters=[];bullets=[];acid=[];
+  updateUI();return true;
+}
+function slotName(i){return i===0?'自动存档':'手动存档 '+i}
+function readSlot(i){
+  let acc=currentAccount();
+  if(acc){let s=(acc.slots||[])[i];return s&&s.v>=1?s:null}
+  return i===0?lsGet(GUEST_KEY):null;
+}
+function writeSlot(i,s,silent){
+  let acc=currentAccount(),em=sessionEmail();
+  if(acc){
+    let A=loadAccounts();if(!A[em])return false;
+    if(!Array.isArray(A[em].slots))A[em].slots=Array(SAVE_SLOTS).fill(null);
+    A[em].slots[i]=s;if(!saveAccounts(A))return false;
+  }else if(i===0){
+    if(!lsSet(GUEST_KEY,s))return false;
+  }else{if(!silent)toast('登录后可使用多个存档位','bad');return false}
+  lastAutoAt=Date.now();if(!silent)toast('已保存至【'+slotName(i)+'】','good');
+  return true;
+}
+function autoSave(silent=true){
+  if(!gameOn)return false;
+  let ok=writeSlot(0,buildSave(),true);
+  if(ok&&!silent)toast('进度已自动保存','good');
+  updateUI();return ok;
+}
+function saveToSlot(i){if(!gameOn)return;writeSlot(i,buildSave(),false);updateUI();if(modal==='save')renderModal()}
+function loadSlot(i){
+  let s=readSlot(i);if(!s){toast('【'+slotName(i)+'】为空','bad');return}
+  if(applySave(s))toast('已读取【'+slotName(i)+'】','good');
+}
+function deleteSlot(i){
+  let acc=currentAccount(),em=sessionEmail();
+  if(!confirm('确定删除【'+slotName(i)+'】吗？此操作不可恢复。'))return;
+  if(acc){
+    let A=loadAccounts();if(A[em]&&A[em].slots)A[em].slots[i]=null;saveAccounts(A);
+  }else if(i===0){try{localStorage.removeItem(GUEST_KEY)}catch(e){}}
+  toast('已删除【'+slotName(i)+'】','');renderAuthBox();if(modal==='save')renderModal();updateUI();
+}
+function slotSummary(s){
+  if(!s)return '<div class="sc-m">空存档位 · 尚未保存</div>';
+  let t=new Date(s.at).toLocaleString('zh-CN',{hour12:false});
+  let sil=(s.P.res.silver||0)+(s.P.res.gold||0)*100;
+  return `<div class="sc-m">${t}<br>第${s.day||1}天 · 击杀 ${s.P.kills||0} · ${sil}银<br>领地建筑 ${(s.world.builds||[]).length} · 部队 ${(s.world.troops||[]).length} · 树场 Lv${s.world.treeLv||1}</div>`;
+}
+function setAuthMode(src,mode){
+  let prev=document.getElementById(src+'-email');let email=prev?prev.value:'';
+  authMode=mode;
+  if(src==='intro')renderAuthBox();else renderModal();
+  let next=document.getElementById(src+'-email');if(next)next.value=email;
+}
+function togglePw(id){let el=document.getElementById(id);if(el)el.type=el.type==='password'?'text':'password'}
+function authFormHTML(src,mode){
+  return `<div class="auth-tabs"><button class="${mode==='login'?'on':''}" onclick="setAuthMode('${src}','login')">邮箱登录</button>
+      <button class="${mode==='register'?'on':''}" onclick="setAuthMode('${src}','register')">邮箱注册</button></div>
+    <div class="frow"><label>邮箱地址</label><input class="ai" id="${src}-email" type="email" placeholder="name@example.com" autocomplete="username"></div>
+    <div class="frow"><label>密码${mode==='register'?'（至少 6 位）':''}</label>
+      <div class="pwrow"><input class="ai" id="${src}-pw" type="password" placeholder="请输入密码" autocomplete="${mode==='register'?'new-password':'current-password'}" onkeydown="if(event.key==='Enter')submitAuth('${src}')">
+      <button onclick="togglePw('${src}-pw')">👁 显示</button></div></div>
+    <div class="auth-msg" id="${src}-msg"></div>
+    <div class="auth-sub"><button class="primary" onclick="submitAuth('${src}')">${mode==='register'?'注册并登录':'登录'}</button></div>
+    <div class="auth-foot">免验证码 · 账号与存档仅保存在本机浏览器中，不联网上传；换设备或清除浏览器数据会丢失进度，请牢记邮箱与密码。</div>`;
+}
+function submitAuth(src){
+  let email=document.getElementById(src+'-email'),pw=document.getElementById(src+'-pw'),msg=document.getElementById(src+'-msg');
+  if(!email||!pw||!msg)return;
+  let r=authMode==='register'?registerAccount(email.value,pw.value):loginAccount(email.value,pw.value);
+  msg.textContent=r.msg;msg.className='auth-msg '+(r.ok?'ok':'err');
+  if(!r.ok)return;
+  toast(r.msg,'good');lastAutoAt=0;renderAuthBox();updateUI();
+  if(src==='save'){renderModal()}
+  else{
+    if(readSlot(0))toast('检测到自动存档，正在恢复进度…','gold');
+    startGame();
+  }
+}
+function renderAuthBox(){
+  let box=document.getElementById('authBox'),main=document.getElementById('introMain'),nb=document.getElementById('introNew');
+  if(!box)return;
+  let acc=currentAccount(),em=sessionEmail();
+  if(acc){
+    let s=readSlot(0);
+    box.innerHTML=`<div class="at">✅ 邮箱已登录 <small>本地存档 · 免验证码</small></div>
+      <div class="auth-info">账号：<b>${em}</b><br>自动存档：${s?new Date(s.at).toLocaleString('zh-CN',{hour12:false})+' · 第'+(s.day||1)+'天 · 击杀 '+(s.P.kills||0):'暂无'}</div>
+      <div class="auth-sub"><button onclick="logoutAccount()">退出登录</button><button onclick="openModal('save')">管理存档</button></div>`;
+    main.textContent=s?'读取存档继续':'进入主城';
+    nb.style.display='inline-block';nb.textContent='开始新游戏';
+  }else{
+    let g=lsGet(GUEST_KEY);
+    box.innerHTML=`<div class="at">📧 邮箱账号 <small>用于保存与恢复进度</small></div>`+authFormHTML('intro',authMode)+
+      `<div style="margin-top:9px;display:flex;gap:6px"><button style="flex:1;font-size:11px" onclick="startGame()">${g?'访客模式 · 继续上次进度':'访客模式直接进入'}</button>
+      ${g?'<button style="font-size:11px" onclick="startNewGame()">重新开始</button>':''}</div>`;
+    main.textContent=g?'继续访客存档':'进入主城';
+    nb.style.display=g?'inline-block':'none';nb.textContent='访客新游戏';
+  }
+}
+function startNewGame(){
+  initGame();gameOn=true;cam.x=P.x;cam.y=P.y;
+  document.getElementById('intro').style.display='none';updateUI();
+  toast('已开始新游戏（自动存档将在 20 秒后更新）','gold');
+}
+function initAccountSystem(){
+  renderAuthBox();updateUI();
+  setInterval(()=>{if(gameOn)autoSave(true)},AUTOSAVE_MS);
+  window.addEventListener('beforeunload',()=>{if(gameOn&&Date.now()-lastAutoAt>3000)autoSave(true)});
+}
+function initGame(){
+  clockT=20;gateT={south:0,north:0};chunkCheckT=0;activeRuin=null;
+  P={x:0,y:120,hp:100,maxhp:100,armor:null,slot:0,hotbar:['wood_sword','wood_axe','copper_pick','bandage',null,null],
+     res:{iron:0,copper:0,silicon:0,diamond:0,gold:0,silver:120,wood:6,stone:0,food:8,herb:2,leather:0,powder:0,steel:0,ammo:0},
+     inv:{wood_sword:1,wood_axe:1,copper_pick:1,bandage:3},
+     attackCd:0,dashCd:0,dashT:0,dir:0,walk:0,hurtT:0,aim:-Math.PI/2,
+     territory:false,guardCount:0,quest:0,questKills:0,questGoal:12,bountyTier:0,wallHP:1000,kills:0};
+  world={ores:[],zombies:[],troops:[],guards:[],builds:[],trees:[],debris:[],ruins:[],chunks:{},cityProps:[],saplings:0,treeLv:1,treeFunds:0};
+  // 树场 5x4 格
+  for(let gy=0;gy<4;gy++)for(let gx=0;gx<5;gx++){
+    let slot=gx+gy*5;
+    world.trees.push({x:170+gx*56,y:-275+gy*68,stage:slot<6?3:(slot<10?ri(1,2):0),grow:slot<6?1:rnd(0,.8),max:slot<12});
+  }
+  // 城内守卫
+  for(let i=0;i<5;i++)world.guards.push({x:ri(-1,1)*260,y:i<2?400:-390,homeX:0,homeY:0,dir:0,walk:0,hp:200});
+  world.guards.forEach((g,i)=>{g.homeX=g.x;g.homeY=g.y});
+  generateGround();
+  ensureChunks(P.x,P.y);
+  spawnInitialZombies();
+}
+function inCity(x,y,pad=0){return Math.abs(x)<CITY.w/2+pad&&Math.abs(y)<CITY.h/2+pad}
+function inTerritory(x,y,pad=0){return x>TERR.x-pad&&x<TERR.x+TERR.w+pad&&y>TERR.y-pad&&y<TERR.y+TERR.h+pad}
+// ===================== 无限地图 · 分块生成 =====================
+function chash(cx,cy,salt=0){
+  let h=(Math.imul(cx,374761393)+Math.imul(cy,668265263)+Math.imul(salt,1442695041))|0;
+  h=Math.imul(h^(h>>>13),1274126177);
+  return ((h^(h>>>16))>>>0)/4294967296;
+}
+function cRnd(cx,cy,salt,a,b){return a+chash(cx,cy,salt)*(b-a)}
+function cInt(cx,cy,salt,a,b){return a+Math.floor(chash(cx,cy,salt)*(b-a+1))}
+function chunkId(cx,cy){return cx+','+cy}
+function genChunk(cx,cy){
+  let id=chunkId(cx,cy);
+  if(world.chunks[id])return world.chunks[id];
+  let ch={cx,cy,ores:[],debris:[],ruins:[]};
+  let x0=cx*CHUNK,y0=cy*CHUNK,mx=x0+CHUNK/2,my=y0+CHUNK/2,dc=Math.hypot(mx,my);
+  let core=inCity(mx,my,CHUNK*.8)||inTerritory(mx,my,CHUNK*.6)||dc<680;
+  if(!core){
+    // 矿脉 2~4 处，离主城越远越可能出现高等级矿
+    let n=2+Math.floor(chash(cx,cy,11)*3);
+    for(let i=0;i<n;i++){
+      let x=cRnd(cx,cy,100+i*7,x0+45,x0+CHUNK-45),y=cRnd(cx,cy,101+i*7,y0+45,y0+CHUNK-45);
+      if(inCity(x,y,90)||inTerritory(x,y,60)||Math.hypot(x,y)<760)continue;
+      let roll=chash(cx,cy,200+i)+clamp((dc-900)/14000,0,.18);
+      let pool=roll<.36?ORES.slice(0,2):roll<.62?ORES.slice(0,3):roll<.80?ORES.slice(0,4):roll<.93?ORES.slice(0,5):ORES;
+      let o=pool[Math.floor(chash(cx,cy,300+i)*pool.length)];
+      let ore={x,y,type:o.res,lv:o.lv,amount:cInt(cx,cy,410+i,o.cnt[0],o.cnt[1]),maxAmount:0,seed:chash(cx,cy,400+i)*100,respawn:0,shake:0,chunk:id};
+      ore.maxAmount=ore.amount;ch.ores.push(ore);world.ores.push(ore);
+    }
+    // 废墟与荒原装饰 1~2 处
+    let dn=1+Math.floor(chash(cx,cy,21)*2);
+    for(let i=0;i<dn;i++){
+      let x=cRnd(cx,cy,500+i*9,x0+55,x0+CHUNK-55),y=cRnd(cx,cy,501+i*9,y0+55,y0+CHUNK-55);
+      if(inCity(x,y,120)||inTerritory(x,y,90))continue;
+      let d={x,y,kind:Math.floor(chash(cx,cy,502+i)*4),rot:cRnd(cx,cy,503+i,-.3,.3),size:cRnd(cx,cy,504+i,.75,1.35),seed:chash(cx,cy,505+i)*99,chunk:id};
+      ch.debris.push(d);world.debris.push(d);
+    }
+    // 遗址：距主城 950 以外，约 17% 区块生成
+    if(dc>950&&chash(cx,cy,55)<.17){
+      let type=RUIN_KEYS[Math.floor(chash(cx,cy,56)*RUIN_KEYS.length)],t=RUIN_TYPES[type];
+      let rx=cRnd(cx,cy,57,x0+115,x0+CHUNK-115),ry=cRnd(cx,cy,58,y0+115,y0+CHUNK-115);
+      let spots=Array.from({length:t.spots},(_,i)=>({
+        x:rx+cRnd(cx,cy,600+i*5,-90,90),y:ry+cRnd(cx,cy,601+i*5,-48,48),
+        label:['主楼','仓库','角落','地下室','围墙'][i%5]}));
+      let ruin={id,cx,cy,x:rx,y:ry,type,name:t.n,looted:Array(t.spots).fill(false),seed:chash(cx,cy,59)*100,chunk:id,spots};
+      ch.ruins.push(ruin);world.ruins.push(ruin);
+    }
+  }
+  world.chunks[id]=ch;return ch;
+}
+function ensureChunks(px,py){
+  let pcx=Math.floor(px/CHUNK),pcy=Math.floor(py/CHUNK);
+  for(let dy=-GEN_RADIUS;dy<=GEN_RADIUS;dy++)for(let dx=-GEN_RADIUS;dx<=GEN_RADIUS;dx++)genChunk(pcx+dx,pcy+dy);
+  let drop=[];
+  for(let id in world.chunks){
+    let ch=world.chunks[id];
+    if(ch.cx<pcx-KEEP_RADIUS||ch.cx>pcx+KEEP_RADIUS||ch.cy<pcy-KEEP_RADIUS||ch.cy>pcy+KEEP_RADIUS)drop.push(id);
+  }
+  if(drop.length){
+    let set=new Set(drop);
+    world.ores=world.ores.filter(o=>!set.has(o.chunk));
+    world.debris=world.debris.filter(d=>!set.has(d.chunk));
+    world.ruins=world.ruins.filter(r=>!set.has(r.chunk));
+    for(let id of drop)delete world.chunks[id];
+  }
+}
+function visibleChunks(){let x0=Math.floor((cam.x-innerWidth/2)/CHUNK)-1,x1=Math.floor((cam.x+innerWidth/2)/CHUNK)+1,
+  y0=Math.floor((cam.y-innerHeight/2)/CHUNK)-1,y1=Math.floor((cam.y+innerHeight/2)/CHUNK)+1;return [x0,x1,y0,y1]}
+function inView(x,y,pad=140){return Math.abs(x-cam.x)<innerWidth/2+pad&&Math.abs(y-cam.y)<innerHeight/2+pad}
+// ===================== 主城地面缓存 + 无限荒原绘制 =====================
+let cityGroundCanvas;
+const CG_PAD=160,CG_W=CITY.w+CG_PAD*2,CG_H=CITY.h+CG_PAD*2;
+function generateGround(){
+  cityGroundCanvas=document.createElement('canvas');cityGroundCanvas.width=CG_W;cityGroundCanvas.height=CG_H;
+  let g=cityGroundCanvas.getContext('2d');g.translate(CG_W/2,CG_H/2);
+  let cx=-CITY.w/2,cy=-CITY.h/2;
+  g.fillStyle='#1c2022';g.fillRect(cx-40,cy-40,CITY.w+80,CITY.h+80);
+  g.fillStyle='#353b3e';g.fillRect(cx,cy,CITY.w,CITY.h);
+  for(let y=cy;y<cy+CITY.h;y+=34)for(let x=cx;x<cx+CITY.w;x+=44){
+    let v=ri(-9,9);g.fillStyle=`rgb(${53+v},${59+v},${62+v})`;
+    g.fillRect(x+1,y+1,42,32);
+    g.fillStyle='rgba(0,0,0,.08)';g.fillRect(x+1,y+30,42,2);
+  }
+  // 十字石板路
+  g.fillStyle='#4a4e4d';g.fillRect(-62,cy,124,CITY.h);g.fillRect(cx,-62,CITY.w,124);
+  g.strokeStyle='rgba(255,255,255,.05)';g.lineWidth=1;
+  for(let y=cy;y<cy+CITY.h;y+=26){g.beginPath();g.moveTo(-62,y);g.lineTo(62,y);g.stroke()}
+  for(let x=cx;x<cx+CITY.w;x+=26){g.beginPath();g.moveTo(x,-62);g.lineTo(x,62);g.stroke()}
+  // 中央广场徽记
+  g.save();g.strokeStyle='rgba(230,190,110,.25)';g.lineWidth=4;
+  g.beginPath();g.arc(0,0,92,0,6.283);g.stroke();g.lineWidth=2;
+  g.beginPath();g.arc(0,0,74,0,6.283);g.stroke();
+  for(let i=0;i<8;i++){let a=i*Math.PI/4;g.beginPath();g.moveTo(Math.cos(a)*74,Math.sin(a)*74);g.lineTo(Math.cos(a)*92,Math.sin(a)*92);g.stroke()}
+  g.restore();
+  // 树场泥土
+  g.fillStyle='#3d3528';g.fillRect(140,-310,300,290);
+  g.strokeStyle='rgba(110,90,60,.35)';g.lineWidth=1;
+  for(let y=-310;y<-20;y+=68){g.beginPath();g.moveTo(140,y);g.lineTo(440,y);g.stroke()}
+  for(let x=140;x<=440;x+=56){g.beginPath();g.moveTo(x,-310);g.lineTo(x,-20);g.stroke()}
+  // 领地地块
+  g.fillStyle='rgba(62,78,92,.28)';g.fillRect(TERR.x,TERR.y,TERR.w,TERR.h);
+  g.strokeStyle='rgba(110,165,215,.35)';g.setLineDash([12,8]);g.lineWidth=3;
+  g.strokeRect(TERR.x,TERR.y,TERR.w,TERR.h);g.setLineDash([]);
+  for(let x=TERR.x;x<TERR.x+TERR.w;x+=52){g.strokeStyle='rgba(255,255,255,.03)';g.lineWidth=1;g.beginPath();g.moveTo(x,TERR.y);g.lineTo(x,TERR.y+TERR.h);g.stroke()}
+  for(let y=TERR.y;y<TERR.y+TERR.h;y+=52){g.beginPath();g.moveTo(TERR.x,y);g.lineTo(TERR.x+TERR.w,y);g.stroke()}
+  g.fillStyle='rgba(90,169,230,.16)';g.font='bold 30px sans-serif';g.textAlign='center';
+  g.fillText('可 建 设 领 地',TERR.x+TERR.w/2,TERR.y+TERR.h/2);
+}
+function drawRuinGround(g,r){
+  let t=RUIN_TYPES[r.type],w=220,h=132;
+  g.save();g.translate(r.x,r.y);
+  g.fillStyle='rgba(18,22,24,.5)';g.fillRect(-w/2,-h/2,w,h);
+  g.strokeStyle=t.col;g.globalAlpha=.3;g.lineWidth=2;g.setLineDash([10,8]);g.strokeRect(-w/2,-h/2,w,h);g.setLineDash([]);g.globalAlpha=1;
+  g.strokeStyle='rgba(0,0,0,.42)';g.lineWidth=1.5;
+  for(let i=0;i<3;i++){let a=cRnd(r.cx,r.cy,700+i,0,6.283);
+    g.beginPath();g.moveTo(Math.cos(a)*40,Math.sin(a)*25);g.lineTo(Math.cos(a+1)*95,Math.sin(a+1)*52);g.stroke()}
+  g.restore();
+}
+function drawGround(){
+  let g=ctx,[cx0,cx1,cy0,cy1]=visibleChunks();
+  for(let cy=cy0;cy<=cy1;cy++)for(let cx=cx0;cx<=cx1;cx++){
+    let x0=cx*CHUNK,y0=cy*CHUNK,v=Math.floor(chash(cx,cy,1)*9);
+    g.fillStyle=`rgb(${34+v},${39+v},${36+v})`;g.fillRect(x0,y0,CHUNK,CHUNK);
+    for(let i=0;i<14;i++){
+      let x=x0+cRnd(cx,cy,10+i*3,0,CHUNK),y=y0+cRnd(cx,cy,11+i*3,0,CHUNK),r=cRnd(cx,cy,12+i*3,4,24);
+      g.fillStyle=chash(cx,cy,13+i*3)<.5?'rgba(255,255,255,.015)':'rgba(0,0,0,.05)';
+      g.beginPath();g.ellipse(x,y,r,r*cRnd(cx,cy,14+i*3,.4,.9),cRnd(cx,cy,15+i*3,0,3),0,6.283);g.fill();
+    }
+    for(let i=0;i<2;i++){
+      let x=x0+cRnd(cx,cy,30+i*4,10,CHUNK-10),y=y0+cRnd(cx,cy,31+i*4,10,CHUNK-10),a=cRnd(cx,cy,32+i*4,0,6.283);
+      g.strokeStyle='rgba(12,14,12,.26)';g.lineWidth=cRnd(cx,cy,33+i*4,.6,1.5);g.beginPath();g.moveTo(x,y);
+      for(let k=0;k<3;k++){a+=cRnd(cx,cy,34+i*4+k,-.6,.6);x+=Math.cos(a)*rnd(8,24);y+=Math.sin(a)*rnd(8,24);g.lineTo(x,y)}
+      g.stroke();
+    }
+    let ch=world.chunks[chunkId(cx,cy)];
+    if(ch)for(let r of ch.ruins)drawRuinGround(g,r);
+  }
+  // 无限延伸的主干道
+  let l=cam.x-innerWidth/2-100,r=cam.x+innerWidth/2+100,t=cam.y-innerHeight/2-100,b=cam.y+innerHeight/2+100;
+  g.fillStyle='#2c2e2d';g.fillRect(-52,t,104,b-t);g.fillRect(l,-52,r-l,104);
+  g.strokeStyle='rgba(210,195,140,.18)';g.setLineDash([22,26]);g.lineWidth=3;
+  g.beginPath();g.moveTo(0,t);g.lineTo(0,b);g.moveTo(l,0);g.lineTo(r,0);g.stroke();g.setLineDash([]);
+  g.drawImage(cityGroundCanvas,-CG_W/2,-CG_H/2);
+}
+// ===================== 精致建筑绘制 =====================
+function shadow(g,x,y,w,h,alpha=.35){g.fillStyle=`rgba(0,0,0,${alpha})`;
+  g.beginPath();g.ellipse(x+w*.1,y+h*.2,w*.62,h*.34,-.1,0,6.283);g.fill()}
+function drawBox(g,x,y,w,h,ht,top,left,right){
+  // 伪立体箱体：底面 (x,y) 为底部中心，ht 为高度
+  let lx=x-w/2,rx=x+w/2,by=y,ty=y-ht;
+  g.fillStyle=left;g.beginPath();g.moveTo(lx,by);g.lineTo(lx,ty);g.lineTo(x,ty-12);g.lineTo(x,by-12);g.closePath();g.fill();
+  g.fillStyle=right;g.beginPath();g.moveTo(rx,by);g.lineTo(rx,ty);g.lineTo(x,ty-12);g.lineTo(x,by-12);g.closePath();g.fill();
+  g.fillStyle=top;g.beginPath();g.moveTo(lx,ty);g.lineTo(x,ty-12);g.lineTo(rx,ty);g.lineTo(x,ty+12);g.closePath();g.fill();
+}
+function drawWallSeg(g,x,y,horiz,len=96,hp=1){
+  g.save();g.translate(x,y);
+  let w=horiz?len:34,d=horiz?34:len;
+  g.fillStyle='rgba(0,0,0,.32)';g.fillRect(-w/2+8,-d/2+10,w,d);
+  let gr=g.createLinearGradient(0,-34,0,12);gr.addColorStop(0,'#6a7074');gr.addColorStop(.55,'#4b5156');gr.addColorStop(1,'#30363a');
+  g.fillStyle=gr;g.fillRect(-w/2,-d/2-30,w,d+30);
+  // 石砖纹理
+  g.strokeStyle='rgba(0,0,0,.25)';g.lineWidth=1;
+  for(let i=0;i<4;i++){let yy=-d/2-30+i*11;g.beginPath();g.moveTo(-w/2,yy);g.lineTo(w/2,yy);g.stroke()}
+  for(let i=0;i<Math.ceil(w/24);i++){let xx=-w/2+i*24+((i%2)*12);g.beginPath();g.moveTo(xx,-d/2-30);g.lineTo(xx,-d/2-19);g.stroke()}
+  // 城垛
+  g.fillStyle='#7c8488';for(let xx=-w/2;xx<w/2-8;xx+=22)g.fillRect(xx,-d/2-42,14,13);
+  g.fillStyle='rgba(255,255,255,.14)';g.fillRect(-w/2,-d/2-30,w,3);
+  g.restore();
+}
+function drawTower(g,x,y,r=42,h=96,flag='#c9483f'){
+  g.save();g.translate(x,y);
+  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(10,10,r*1.1,r*.55,0,0,6.283);g.fill();
+  let gr=g.createLinearGradient(-r,0,r,0);gr.addColorStop(0,'#5e666b');gr.addColorStop(.5,'#7a8388');gr.addColorStop(1,'#41484d');
+  g.fillStyle=gr;g.fillRect(-r,-h,r*2,h);
+  g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=1;
+  for(let yy=-h+18;yy<0;yy+=18){g.beginPath();g.moveTo(-r,yy);g.lineTo(r,yy);g.stroke()}
+  // 箭窗
+  g.fillStyle='#151b1f';g.fillRect(-5,-h*.7,10,20);
+  // 顶层平台与城垛
+  g.fillStyle='#8a9499';g.beginPath();g.ellipse(0,-h,r+5,r*.42,0,0,6.283);g.fill();
+  g.fillStyle='#646e73';g.beginPath();g.ellipse(0,-h,r+5,r*.42,0,0,Math.PI);g.fill();
+  for(let i=0;i<8;i++){let a=i*Math.PI/4;g.fillStyle='#939da2';g.fillRect(Math.cos(a)*(r+2)-6,-h+Math.sin(a)*r*.42-11,12,12)}
+  // 旗帜
+  g.strokeStyle='#3a3f42';g.lineWidth=2;g.beginPath();g.moveTo(0,-h);g.lineTo(0,-h-42);g.stroke();
+  g.fillStyle=flag;g.beginPath();g.moveTo(1,-h-42);g.lineTo(26,-h-36+Math.sin(T*3)*3);g.lineTo(1,-h-28);g.closePath();g.fill();
+  g.restore();
+}
+function drawHouse(g,x,y,w=110,h=80,ht=76,roof='#7a4038',wall='#8b8578',label=''){
+  g.save();g.translate(x,y);
+  shadow(g,-w/2,-h/2,w,h+ht*.3,.34);
+  // 墙体正面
+  let gr=g.createLinearGradient(0,-ht,0,0);gr.addColorStop(0,wall);gr.addColorStop(1,shade(wall,-35));
+  g.fillStyle=gr;g.fillRect(-w/2,-ht-h/2,w,h);
+  // 侧墙
+  g.fillStyle=shade(wall,-48);g.beginPath();g.moveTo(w/2,-ht-h/2);g.lineTo(w/2+18,-ht-h/2-12);g.lineTo(w/2+18,-h/2-12);g.lineTo(w/2,-h/2);g.closePath();g.fill();
+  // 屋顶双坡
+  g.fillStyle=roof;g.beginPath();g.moveTo(-w/2-8,-ht-h/2+4);g.lineTo(0,-ht-h/2-34);g.lineTo(w/2+18,-ht-h/2-12);g.lineTo(w/2+8,-ht-h/2+8);g.lineTo(0,-ht-h/2-18);g.closePath();g.fill();
+  g.fillStyle=shade(roof,-28);g.beginPath();g.moveTo(-w/2-8,-ht-h/2+4);g.lineTo(0,-ht-h/2-18);g.lineTo(w/2+8,-ht-h/2+8);g.lineTo(0,-ht+h/2-2);g.closePath();g.fill();
+  g.strokeStyle='rgba(0,0,0,.22)';g.lineWidth=1;
+  for(let i=1;i<5;i++){let t=i/5;g.beginPath();g.moveTo(-w/2-8+(w/2+16)*t,-ht-h/2+4-30*t);
+    g.lineTo(0+(w/2+8)*t,-ht-h/2-18-14*t+Math.abs(t-.5)*40);g.stroke()}
+  // 门窗
+  g.fillStyle='#221d1a';g.fillRect(-11,-h/2-34,22,34);
+  g.fillStyle='#c99c52';g.beginPath();g.arc(5,-h/2-17,2,0,6.283);g.fill();
+  for(let dx of [-w/2+20,w/2-32]){g.fillStyle='#1b252b';g.fillRect(dx,-ht-h/2+22,14,16);
+    g.fillStyle='rgba(255,205,110,.35)';g.fillRect(dx+2,-ht-h/2+24,10,12);
+    g.strokeStyle='#4a4038';g.lineWidth=1.5;g.strokeRect(dx,-ht-h/2+22,14,16);
+    g.beginPath();g.moveTo(dx+7,-ht-h/2+22);g.lineTo(dx+7,-ht-h/2+38);g.stroke()}
+  if(label){g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='rgba(0,0,0,.6)';
+    g.fillRect(-label.length*6-8,-ht-h/2-56,label.length*12+16,17);
+    g.fillStyle='#f2d694';g.fillText(label,0,-ht-h/2-44)}
+  g.restore();
+}
+function drawStall(g,x,y,col='#c05a46',label='交易'){
+  g.save();g.translate(x,y);
+  shadow(g,-48,-28,96,56,.3);
+  g.fillStyle='#5c4330';g.fillRect(-44,-32,88,48);
+  g.fillStyle='#8d6a48';g.fillRect(-48,-42,96,14);
+  // 遮阳棚条纹
+  for(let i=0;i<6;i++){g.fillStyle=i%2?col:'#e6d9c2';g.fillRect(-48+i*16,-76,16,36)}
+  g.strokeStyle='#3d3028';g.lineWidth=2;g.strokeRect(-48,-76,96,36);
+  g.fillStyle='#332b25';g.fillRect(-44,-76,3,44);g.fillRect(41,-76,3,44);
+  // 货物箱
+  g.fillStyle='#a67c4e';g.fillRect(-38,-26,18,16);g.fillRect(-16,-24,14,14);
+  g.fillStyle='#c9a66b';g.fillRect(12,-28,20,18);
+  g.fillStyle='#ffd35c';g.beginPath();g.arc(20,-24,4,0,6.283);g.fill();
+  g.font='bold 11px sans-serif';g.textAlign='center';g.fillStyle='#fff0c8';g.fillText(label,0,-82);
+  g.restore();
+}
+function drawTree(g,x,y,stage, sway=0){
+  g.save();g.translate(x,y);
+  let sc=[.35,.62,.85,1.08][clamp(stage,0,3)];
+  g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(5,4,20*sc,8*sc,0,0,6.283);g.fill();
+  if(stage===0){
+    g.fillStyle='#6e5236';g.fillRect(-2,-7,4,8);
+    g.fillStyle='#6ec173';g.beginPath();g.ellipse(0,-11,6,5,0,0,6.283);g.fill();
+    g.fillStyle='#8ee089';g.beginPath();g.ellipse(-2,-13,3,3,0,0,6.283);g.fill();
+  }else{
+    let ht=18+36*sc;
+    g.strokeStyle='#5a3f28';g.lineWidth=5*sc;g.lineCap='round';
+    g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(sway*3,-ht*.5,sway*5,-ht*.7);g.stroke();
+    g.strokeStyle='#7b5939';g.lineWidth=2*sc;
+    g.beginPath();g.moveTo(0,-ht*.35);g.lineTo(-11*sc,-ht*.6);g.moveTo(0,-ht*.45);g.lineTo(11*sc,-ht*.68);g.stroke();
+    let blobs=[[0,-ht*.85,16],[-11*sc,-ht*.65,11],[11*sc,-ht*.68,12],[0,-ht*1.02,12]];
+    blobs.forEach((b,i)=>{
+      let gr=g.createRadialGradient(b[0]-4,b[1]-4,2,b[0],b[1],b[2]*sc);
+      gr.addColorStop(0,i%2?'#7bd47e':'#69c472');gr.addColorStop(1,'#2f6c43');
+      g.fillStyle=gr;g.beginPath();g.arc(b[0]+sway*5,b[1],b[2]*sc,0,6.283);g.fill();
+    });
+    g.fillStyle='rgba(190,240,180,.35)';g.beginPath();g.arc(-5*sc+sway*5,-ht*.95,5*sc,0,6.283);g.fill();
+  }
+  g.restore();
+}
+function drawOre(g,o){
+  g.save();g.translate(o.x,o.y);
+  let col=ORES.find(k=>k.res===o.type).col;
+  let ratio=o.amount/o.maxAmount,sc=.7+ratio*.45;
+  g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(6,6,24*sc,10*sc,0,0,6.283);g.fill();
+  // 岩石基座
+  g.fillStyle='#4a5054';g.beginPath();g.moveTo(-20*sc,3);g.lineTo(-15*sc,-12*sc);g.lineTo(-2*sc,-17*sc);
+  g.lineTo(14*sc,-12*sc);g.lineTo(20*sc,3);g.closePath();g.fill();
+  g.fillStyle='#646c70';g.beginPath();g.moveTo(-15*sc,-12*sc);g.lineTo(-2*sc,-17*sc);g.lineTo(4*sc,-4*sc);g.lineTo(-8*sc,2);g.closePath();g.fill();
+  // 闪亮矿晶
+  for(let i=0;i<4;i++){
+    let a=i*1.6+o.seed,r=6*sc,x=Math.cos(a)*8*sc,y=-10*sc+Math.sin(a)*4*sc;
+    g.fillStyle=col;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r*.55,y);g.lineTo(x,y+r*.6);g.lineTo(x-r*.55,y);g.closePath();g.fill();
+    g.fillStyle='rgba(255,255,255,.65)';g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r*.25,y-r*.15);g.lineTo(x,y);g.closePath();g.fill();
+  }
+  // 等级星
+  g.font='9px sans-serif';g.textAlign='center';g.fillStyle=col;
+  g.fillText('★'.repeat(o.lv),0,-24*sc);
+  if(o.shake>0){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(0,-8,24*sc+o.shake*8,0,6.283);g.stroke()}
+  g.restore();
+}
+function shade(hex,amt){
+  let n=parseInt(hex.slice(1),16),r=clamp((n>>16)+amt,0,255),gg=clamp(((n>>8)&255)+amt,0,255),b=clamp((n&255)+amt,0,255);
+  return `rgb(${r},${gg},${b})`;
+}
+// ===================== 人物 / 丧尸精致建模 =====================
+function drawHuman(g,e,opt={}){
+  let {skin='#e6b98f',cloth='#4d6b7a',hair='#2f2721',helm=null,armor=null,weapon=null,scale=1,label='',hpbar=false,hp=100,maxhp=100,hurt=false}=opt;
+  let w=Math.sin(e.walk||0)*5,dir=e.dir||0,aim=e.aim!==undefined?e.aim:dir;
+  let bob=Math.abs(Math.sin(e.walk||0))*1.8;
+  g.save();g.translate(e.x,e.y);g.scale(scale,scale);
+  g.fillStyle='rgba(0,0,0,.38)';g.beginPath();g.ellipse(2,3,14,6,0,0,6.283);g.fill();
+  g.translate(0,-bob);
+  // 双腿
+  g.strokeStyle='#2b2f36';g.lineWidth=5;g.lineCap='round';
+  g.beginPath();g.moveTo(-4,-13);g.lineTo(-5+w*.5,-1);g.moveTo(4,-13);g.lineTo(5-w*.5,-1);g.stroke();
+  g.fillStyle='#1a1c20';g.fillRect(-8+w*.5,-3,7,3);g.fillRect(2-w*.5,-3,7,3);
+  // 躯干
+  let cg=g.createLinearGradient(-9,-34,9,-12);cg.addColorStop(0,shade(cloth,14));cg.addColorStop(1,shade(cloth,-28));
+  g.fillStyle=cg;g.beginPath();g.roundRect(-9,-34,18,22,4);g.fill();
+  // 护甲板
+  if(armor){let ac=armor==='diamond_armor'?'#8be9ff':armor==='steel_armor'?'#c2d0dc':armor==='iron_armor'?'#9aa7b4':'#a8764a';
+    g.fillStyle=ac;g.beginPath();g.roundRect(-10,-32,20,15,3);g.fill();
+    g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1;g.stroke();
+    g.fillStyle='rgba(255,255,255,.28)';g.fillRect(-8,-31,16,2);
+    g.fillStyle=shade(ac,-30);g.fillRect(-11,-20,4,9);g.fillRect(7,-20,4,9);
+  }
+  // 腰带与背包
+  g.fillStyle='#3a2b20';g.fillRect(-9,-16,18,4);g.fillStyle='#c9a24b';g.fillRect(-2,-16,4,4);
+  g.fillStyle='#574536';g.beginPath();g.roundRect(Math.cos(aim+Math.PI)*9-4,-31+Math.sin(aim+Math.PI)*2,8,14,2);g.fill();
+  // 手臂
+  g.strokeStyle=skin;g.lineWidth=4;g.beginPath();
+  g.moveTo(-8,-30);g.lineTo(-10-w*.4,-19);g.moveTo(8,-30);g.lineTo(10+w*.4,-19);g.stroke();
+  // 头
+  g.fillStyle=skin;g.beginPath();g.arc(0,-40,8,0,6.283);g.fill();
+  g.fillStyle=hair;g.beginPath();g.arc(0,-42,8,Math.PI*1.05,Math.PI*1.95);g.fill();
+  if(helm){g.fillStyle=helm;g.beginPath();g.arc(0,-42,8.5,Math.PI,6.283);g.fill();g.fillRect(-9,-42,18,3)}
+  // 眼睛朝瞄准方向
+  let ex=Math.cos(aim)*2.5,ey=-40+Math.sin(aim)*1.5;
+  g.fillStyle='#1d2428';g.fillRect(ex-2.5,ey-1,1.6,1.8);g.fillRect(ex+1,ey-1,1.6,1.8);
+  // 武器
+  if(weapon){
+    let it=ITEMS[weapon];g.save();g.translate(Math.cos(aim)*10,-22+Math.sin(aim)*5);g.rotate(aim);
+    if(it.t==='gun'){
+      g.fillStyle='#2a3036';g.fillRect(0,-3,24,5);g.fillStyle='#5b646c';g.fillRect(2,-4,12,3);
+      g.fillStyle='#6c4d32';g.fillRect(-2,-2,7,7);
+      if(weapon==='sniper'){g.fillStyle='#15191d';g.fillRect(10,-5,10,2);g.fillRect(6,2,5,6)}
+      if(weapon==='shotgun'){g.fillStyle='#7a5130';g.fillRect(10,-2,13,4)}
+    }else if(it.t==='pick'){
+      g.strokeStyle='#7a5636';g.lineWidth=3;g.beginPath();g.moveTo(-4,0);g.lineTo(22,0);g.stroke();
+      g.fillStyle=matColor(it.mat);g.beginPath();g.moveTo(14,-8);g.quadraticCurveTo(24,0,14,8);g.lineTo(19,0);g.closePath();g.fill();
+    }else if(it.t==='axe'){
+      g.strokeStyle='#7a5636';g.lineWidth=3;g.beginPath();g.moveTo(-4,0);g.lineTo(22,0);g.stroke();
+      g.fillStyle=matColor(it.mat);g.beginPath();g.moveTo(16,-2);g.lineTo(25,-9);g.lineTo(26,4);g.lineTo(16,4);g.closePath();g.fill();
+    }else{
+      g.strokeStyle='#6c4d32';g.lineWidth=3;g.beginPath();g.moveTo(-3,0);g.lineTo(10,0);g.stroke();
+      g.fillStyle=matColor(it.mat);g.beginPath();g.moveTo(10,-4);g.lineTo(28,0);g.lineTo(10,4);g.closePath();g.fill();
+      g.fillStyle='#c9a24b';g.fillRect(8,-6,3,12);
+    }
+    g.restore();
+  }
+  if(hurt){g.fillStyle='rgba(255,70,60,.42)';g.beginPath();g.ellipse(0,-22,13,24,0,0,6.283);g.fill()}
+  g.restore();
+  if(label){g.font='bold 10px sans-serif';g.textAlign='center';g.fillStyle='#ffe2a8';g.fillText(label,e.x,e.y-56*scale)}
+  if(hpbar&&hp<maxhp){let bw=30*scale;g.fillStyle='#14191d';g.fillRect(e.x-bw/2,e.y-58*scale,bw,4);
+    g.fillStyle='#e8584f';g.fillRect(e.x-bw/2,e.y-58*scale,bw*clamp(hp/maxhp,0,1),4)}
+}
+function matColor(mat){return {wood:'#b98a55',stone:'#98a0a8',copper:'#d98a4e',iron:'#aebcc8',steel:'#dce6ef',diamond:'#8be9ff'}[mat]||'#aaa'}
+function drawZombie(g,z){
+  let cfg=ZOMBIES[z.lv],s=cfg.r/13,walk=z.walk||0,sw=Math.sin(walk)*3.5;
+  g.save();g.translate(z.x,z.y);
+  g.fillStyle='rgba(0,0,0,.4)';g.beginPath();g.ellipse(2,3,14*s,6*s,0,0,6.283);g.fill();
+  g.translate(0,-Math.abs(Math.sin(walk))*1.5);
+  // 腿
+  g.strokeStyle=shade(cfg.col,-30);g.lineWidth=5*s;g.lineCap='round';
+  g.beginPath();g.moveTo(-4*s,-13*s);g.lineTo(-6*s+sw*s,-1);g.moveTo(4*s,-13*s);g.lineTo(5*s-sw*s,-1);g.stroke();
+  // 躯干 + 破烂衣服
+  g.fillStyle=cfg.col;g.beginPath();g.roundRect(-9*s,-34*s,18*s,22*s,4*s);g.fill();
+  g.fillStyle='rgba(0,0,0,.28)';
+  g.beginPath();g.moveTo(-9*s,-20*s);g.lineTo(-2*s,-14*s);g.lineTo(-7*s,-11*s);g.closePath();g.fill();
+  // 等级特化
+  if(z.lv===3){g.fillStyle='#667985';g.beginPath();g.roundRect(-11*s,-34*s,22*s,17*s,3*s);g.fill();
+    g.strokeStyle='#9eb3c0';g.lineWidth=1.4;g.stroke();g.fillStyle='#3c4a54';g.fillRect(-12*s,-21*s,6*s,10*s)}
+  if(z.lv===4){for(let i=0;i<4;i++){g.fillStyle='#8ce06c';g.beginPath();g.arc((i%2?6:-6)*s,(-31+i*5)*s,4.5*s,0,6.283);g.fill();
+    g.fillStyle='rgba(210,255,160,.7)';g.beginPath();g.arc((i%2?6:-6)*s-1,(-31+i*5)*s-1,1.5*s,0,6.283);g.fill()}}
+  if(z.lv===5){g.fillStyle='#3f2b33';g.beginPath();g.roundRect(-13*s,-36*s,26*s,23*s,4*s);g.fill();
+    g.strokeStyle='#c07f8a';g.lineWidth=2;g.stroke();
+    for(let i=0;i<3;i++){g.fillStyle='#d9a1a8';g.beginPath();g.moveTo(-12*s+i*10*s,-34*s);g.lineTo(-8*s+i*10*s,-46*s);g.lineTo(-4*s+i*10*s,-34*s);g.closePath();g.fill()}}
+  // 伸出的手臂
+  g.strokeStyle=cfg.skin;g.lineWidth=4.2*s;
+  g.beginPath();g.moveTo(-9*s,-30*s);g.lineTo(-13*s+sw*s,-20*s);g.moveTo(9*s,-30*s);g.lineTo(13*s-sw*s,-20*s);g.stroke();
+  // 头与发光眼
+  g.fillStyle=cfg.skin;g.beginPath();g.arc(0,-40*s,8*s,0,6.283);g.fill();
+  g.fillStyle=z.lv===5?'#ff3b5c':z.lv===4?'#c9ff5a':z.lv===2?'#ff6b4a':'#ff9b60';
+  g.shadowColor=g.fillStyle;g.shadowBlur=7;
+  g.beginPath();g.arc(-3*s,-41*s,1.5*s,0,6.283);g.arc(3*s,-41*s,1.5*s,0,6.283);g.fill();g.shadowBlur=0;
+  // 血污
+  g.fillStyle='rgba(120,20,24,.55)';g.beginPath();g.arc(3*s,-28*s,3*s,0,6.283);g.fill();
+  if(z.hurt>0){g.fillStyle='rgba(255,235,220,.45)';g.beginPath();g.ellipse(0,-24*s,12*s,20*s,0,0,6.283);g.fill()}
+  g.restore();
+  // 血条
+  if(z.hp<z.maxhp||z.lv>=4){let bw=24*s+8;g.fillStyle='#11161a';g.fillRect(z.x-bw/2,z.y-58*s,bw,4);
+    g.fillStyle=z.lv===5?'#ff3b5c':'#e8584f';g.fillRect(z.x-bw/2,z.y-58*s,bw*clamp(z.hp/z.maxhp,0,1),4)}
+  if(z.lv===5){g.font='bold 10px sans-serif';g.textAlign='center';g.fillStyle='#ff8fa3';g.fillText('★★★★★ 暴君',z.x,z.y-64*s)}
+}
+// ===================== 领地建筑绘制 =====================
+function drawPlayerBuild(g,b){
+  let t=b.type;
+  if(t==='wall'){drawWallSeg(g,b.x,b.y,b.horiz!==false,76);return}
+  if(t==='tower'){drawTower(g,b.x,b.y,22,74,'#5aa9e6');return}
+  if(t==='barracks'){drawHouse(g,b.x,b.y,96,66,58,'#4a6b7a','#8d8574','兵营');return}
+  if(t==='armory'){drawHouse(g,b.x,b.y,104,70,64,'#5c5168','#7a8290','军械库');return}
+  if(t==='forge'){drawHouse(g,b.x,b.y,88,62,54,'#8c4a3a','#78726b','锻炉');return}
+  if(t==='keep'){drawTower(g,b.x,b.y-10,48,126,'#5aa9e6');drawHouse(g,b.x,b.y,120,86,72,'#3f5b74','#929aa2','主堡');return}
+}
+// ===================== 世界实体与刷新 =====================
+function spawnZombie(x,y,lv){let c=ZOMBIES[lv];world.zombies.push({x,y,lv,hp:c.hp,maxhp:c.hp,dir:0,walk:rnd(0,6),
+  atkCd:0,hurt:0,target:null,acidCd:rnd(2,4),id:Math.random()})}
+function spawnInitialZombies(){
+  for(let i=0;i<54;i++){
+    let a=rnd(0,6.283),r=rnd(720,1550),x=Math.cos(a)*r,y=Math.sin(a)*r;
+    let lv=Math.random()<.66?1:Math.random()<.88?2:3;
+    spawnZombie(x,y,lv);
+  }
+}
+function spawnWave(){
+  wave++;
+  let n=6+wave*3,boss=wave>=4&&wave%3===1,cx=P.x,cy=P.y;
+  for(let i=0;i<n;i++){
+    let a=rnd(0,6.283),r=rnd(900,1250),x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+    let roll=Math.random(),lv=1;
+    if(wave>=2&&roll>.55)lv=2;
+    if(wave>=3&&roll>.78)lv=3;
+    if(wave>=4&&roll>.90)lv=4;
+    spawnZombie(x,y,lv);
+  }
+  if(boss){let a=rnd(0,6.283);spawnZombie(cx+Math.cos(a)*1100,cy+Math.sin(a)*1100,5);
+    toast('⚠ 第 '+wave+' 波尸潮来袭！检测到【暴君】！','bad')}
+  else toast('⚠ 第 '+wave+' 波尸潮来袭（'+n+' 只）','bad');
+  waveT=Math.max(48,95-wave*3);
+}
+function nearestOre(x,y,range=90){let best=null,bd=range;
+  for(let o of world.ores){if(o.amount<=0)continue;let d=dist(x,y,o.x,o.y);if(d<bd){bd=d;best=o}}
+  return best}
+function nearestTree(x,y,range=60){let best=null,bd=range;
+  for(let t of world.trees){if(t.stage<=0)continue;let d=dist(x,y,t.x,t.y);if(d<bd){bd=d;best=t}}
+  return best}
+function addItem(id,cnt=1){
+  P.inv[id]=(P.inv[id]||0)+cnt;
+  let it=ITEMS[id];
+  if(it&&it.t!=='use'&&it.t!=='armor'&&!P.hotbar.includes(id)){
+    let s=P.hotbar.indexOf(null);if(s>=0)P.hotbar[s]=id;
+  }
+  updateUI();
+}
+function removeItem(id,cnt=1){P.inv[id]=Math.max(0,(P.inv[id]||0)-cnt);if(P.inv[id]<=0){delete P.inv[id];
+  for(let i=0;i<P.hotbar.length;i++)if(P.hotbar[i]===id)P.hotbar[i]=null;
+  if(P.armor===id)P.armor=null}updateUI()}
+function equipped(){return P.hotbar[P.slot]?ITEMS[P.hotbar[P.slot]]:null}
+function damageZombie(z,dmg,src='player'){
+  let c=ZOMBIES[z.lv],real=dmg*(1-c.armor);
+  z.hp-=real;z.hurt=.18;
+  floater(z.x+rnd(-6,6),z.y-40*c.r/13,Math.round(real),src==='player'?'#ffd47a':'#9dd8ff');
+  burst(z.x,z.y-22,4,'#a62428',70,2.5);
+  if(z.hp<=0){
+    world.zombies.splice(world.zombies.indexOf(z),1);
+    P.kills++;P.questKills++;
+    let sil=ri(c.silver[0],c.silver[1]);addSilver(sil);
+    floater(z.x,z.y-50,'+'+sil+'银','#ffe19a');
+    if(Math.random()<.42){let d=c.drop[ri(0,c.drop.length-1)];giveRes(d,d==='diamond'?1:ri(1,2));floater(z.x+10,z.y-65,'+'+RES[d].n,'#9df0c2')}
+    if(z.lv===5){burst(z.x,z.y-30,36,'#ffd35c',180,4);toast('击杀暴君！获得大量战利品','gold');
+      if(P.quest===2){P.quest=3;addSilver(200);giveRes('diamond',3);toast('主线完成！获得 2 金子 + 钻石×3','gold')}}
+    bloodDecals.push({x:z.x,y:z.y,r:rnd(10,20),a:.45});if(bloodDecals.length>180)bloodDecals.shift();
+    updateUI();
+  }
+}
+function hurtPlayer(dmg){
+  if(P.dashT>0)return;
+  let def=P.armor?ITEMS[P.armor].def:0;
+  let real=Math.max(1,Math.round(dmg*(1-def)));
+  P.hp-=real;P.hurtT=.25;floater(P.x,P.y-55,'-'+real,'#ff7a70');burst(P.x,P.y-20,5,'#d43b3b',80,2.5);
+  if(P.hp<=0){P.hp=0;gameOn=false;document.getElementById('death').style.display='flex';closeModal()}
+  updateUI();
+}
+function respawn(){P.x=0;P.y=120;P.hp=P.maxhp;let loss=Math.floor(silverOf()*.1);paySilver(loss);
+  world.zombies=world.zombies.filter(z=>dist(z.x,z.y,0,120)>450);gameOn=true;
+  document.getElementById('death').style.display='none';toast('已回到主城，损失 '+loss+' 银','bad');updateUI()}
+// ===================== 玩家动作 =====================
+function playerAttack(){
+  let it=equipped(),aim=P.aim;
+  if(!it){ // 徒手
+    if(P.attackCd>0)return;P.attackCd=.5;
+    swingArc(P.x,P.y,aim,42,'#c9d2d8');
+    for(let z of world.zombies)if(dist(P.x,P.y,z.x,z.y)<48&&angDiff(Math.atan2(z.y-P.y,z.x-P.x),aim)<1.1)damageZombie(z,7);
+    return;
+  }
+  if(it.t==='use'){useItem(P.slot);return}
+  if(it.t==='gun'){
+    if(P.attackCd>0)return;
+    if(P.res.ammo<it.ammo){toast('弹药不足！按 R 或在合成台制作弹药','bad');P.attackCd=.5;return}
+    P.res.ammo-=it.ammo;P.attackCd=it.cd;
+    for(let i=0;i<(it.pellets||1);i++){
+      let a=aim+rnd(-it.spread,it.spread);
+      bullets.push({x:P.x+Math.cos(aim)*20,y:P.y-22+Math.sin(aim)*20,vx:Math.cos(a)*920,vy:Math.sin(a)*920,
+        dmg:it.dmg,life:it.range/920,from:'player',pierce:it.pierce||0,hit:[]});
+    }
+    burst(P.x+Math.cos(aim)*26,P.y-22+Math.sin(aim)*26,7,'#ffcf6e',140,3);
+    updateUI();return;
+  }
+  if(it.t==='pick'||it.t==='axe'){
+    if(P.attackCd>0)return;P.attackCd=.34;
+    swingArc(P.x,P.y,aim,44,matColor(it.mat));
+    if(it.t==='pick'){
+      let o=nearestOre(P.x+Math.cos(aim)*42,P.y+Math.sin(aim)*42,95)||nearestOre(P.x,P.y,72);
+      if(o){
+        if(o.lv>it.lv){toast('矿脉等级 '+o.lv+'，需要更好的镐（当前可采 1~'+it.lv+' 级）','bad');return}
+        o.shake=.25;let amt=Math.min(o.amount,Math.max(1,Math.floor(it.pow/2)));
+        o.amount-=amt;giveRes(o.type,amt);burst(o.x,o.y-10,6,ORES.find(k=>k.res===o.type).col,90,2.5);
+        floater(o.x,o.y-30,'+'+amt+' '+RES[o.type].n,ORES.find(k=>k.res===o.type).col);
+        if(o.amount<=0){o.respawn=rnd(45,85);toast('矿脉已采空，稍后再生','')}
+        updateUI();
+      }else{
+        let deb=world.debris.find(d=>dist(P.x+Math.cos(aim)*40,P.y+Math.sin(aim)*40,d.x,d.y)<52);
+        if(deb){let amt=ri(1,2)+Math.floor(it.pow/3);giveRes('stone',amt);burst(deb.x,deb.y-10,6,'#9aa2a8',80,2.5);
+          floater(deb.x,deb.y-30,'+'+amt+' 石头','#b8c2cc');updateUI()}
+        for(let z of world.zombies)if(dist(P.x,P.y,z.x,z.y)<56&&angDiff(Math.atan2(z.y-P.y,z.x-P.x),aim)<1.0)damageZombie(z,it.pow*4);
+      }
+    }else{
+      let t=nearestTree(P.x+Math.cos(aim)*42,P.y+Math.sin(aim)*42,65)||nearestTree(P.x,P.y,55);
+      if(t){
+        t.stage=Math.max(0,t.stage-1);t.grow=0;
+        let amt=2+it.pow;giveRes('wood',amt);burst(t.x,t.y-20,8,'#a8d47a',80,3);
+        floater(t.x,t.y-40,'+'+amt+' 木材','#c9a06a');updateUI();
+      }else{
+        let deb=world.debris.find(d=>dist(P.x+Math.cos(aim)*40,P.y+Math.sin(aim)*40,d.x,d.y)<52);
+        if(deb){let amt=ri(1,2)+Math.floor(it.pow/3);giveRes('stone',amt);burst(deb.x,deb.y-10,6,'#9aa2a8',80,2.5);
+          floater(deb.x,deb.y-30,'+'+amt+' 石头','#b8c2cc');updateUI()}
+        for(let z of world.zombies)if(dist(P.x,P.y,z.x,z.y)<56&&angDiff(Math.atan2(z.y-P.y,z.x-P.x),aim)<1.0)damageZombie(z,it.pow*5);
+      }
+    }
+    return;
+  }
+  if(it.t==='weapon'){
+    if(P.attackCd>0)return;P.attackCd=it.cd;
+    swingArc(P.x,P.y,aim,it.range,matColor(it.mat));
+    let hit=0;
+    for(let z of [...world.zombies]){let d=dist(P.x,P.y,z.x,z.y);
+      if(d<it.range+ZOMBIES[z.lv].r&&angDiff(Math.atan2(z.y-P.y,z.x-P.x),aim)<1.05){damageZombie(z,it.dmg);hit++}}
+    if(hit)P.hp=Math.min(P.maxhp,P.hp+0); // 命中反馈
+  }
+}
+function swingArc(x,y,aim,r,col){particles.push({x,y,arc:true,aim,r,col,life:.16,max:.16})}
+function angDiff(a,b){let d=Math.abs(a-b)%(Math.PI*2);return d>Math.PI?Math.PI*2-d:d}
+function useItem(slot){
+  let id=P.hotbar[slot];if(!id||!ITEMS[id]||ITEMS[id].t!=='use')return;
+  if(P.hp>=P.maxhp){toast('生命已满','');return}
+  P.hp=Math.min(P.maxhp,P.hp+ITEMS[id].heal);floater(P.x,P.y-50,'+'+ITEMS[id].heal,'#7ee8a6');
+  burst(P.x,P.y-24,10,'#7ee8a6',60,2.5);removeItem(id);updateUI();
+}
+function reload(){let it=equipped();if(it&&it.t==='gun'&&P.res.ammo>0)toast('弹药已装填（通用弹药 '+P.res.ammo+' 发）','')}
+function autoAim(){
+  let it=equipped();
+  if(it&&it.t==='pick'){let o=nearestOre(P.x,P.y,150);if(o)return Math.atan2(o.y-P.y,o.x-P.x)}
+  if(it&&it.t==='axe'){
+    let t=nearestTree(P.x,P.y,105);if(t)return Math.atan2(t.y-P.y,t.x-P.x);
+    let o=nearestOre(P.x,P.y,90);if(o)return Math.atan2(o.y-P.y,o.x-P.x);
+  }
+  let best=null,bd=460;
+  for(let z of world.zombies){let d=dist(P.x,P.y,z.x,z.y);if(d<bd){bd=d;best=z}}
+  if(best)return Math.atan2(best.y-P.y,best.x-P.x);
+  return P.aim;
+}
+function touchHeal(){
+  let id=P.inv.medkit>0&&P.hp<P.maxhp*.55?'medkit':P.inv.bandage>0?'bandage':P.inv.medkit>0?'medkit':null;
+  if(!id){toast('没有可用的绷带或医疗包','bad');return}
+  if(P.hp>=P.maxhp){toast('生命已满','');return}
+  P.hp=Math.min(P.maxhp,P.hp+ITEMS[id].heal);floater(P.x,P.y-50,'+'+ITEMS[id].heal,'#7ee8a6');
+  burst(P.x,P.y-24,10,'#7ee8a6',60,2.5);removeItem(id);updateUI();
+}
+function dash(){
+  if(P.dashCd>0)return;P.dashCd=1.6;P.dashT=.22;
+  let dx=(keys['d']?1:0)-(keys['a']?1:0)+touchMove.x,dy=(keys['s']?1:0)-(keys['w']?1:0)+touchMove.y;
+  let a=Math.hypot(dx,dy)>.1?Math.atan2(dy,dx):(touchMode?(touchAim!==null?touchAim:autoAim()):Math.atan2(mouse.y-canvas.height/2-(P.y-cam.y),mouse.x-canvas.width/2-(P.x-cam.x)));
+  P.dashVx=Math.cos(a)*560;P.dashVy=Math.sin(a)*560;
+  burst(P.x,P.y-15,10,'#9fb4c4',110,2.5);
+}
+// ===================== 移动与碰撞 =====================
+function blocked(x,y){
+  // 主城城墙：南北城门仅在开启状态放行
+  let inWallX=Math.abs(x)<CITY.w/2+22&&Math.abs(x)>CITY.w/2-22;
+  let inWallY=Math.abs(y)<CITY.h/2+22&&Math.abs(y)>CITY.h/2-22;
+  if(inWallX&&Math.abs(y)<CITY.h/2+22)return true;
+  if(inWallY&&Math.abs(x)<CITY.w/2+22){
+    if(Math.abs(x)>62)return true;
+    if(gateT[y>0?'south':'north']<=0)return true;
+  }
+  // 领地建筑碰撞
+  for(let b of world.builds){let r=b.type==='wall'?26:34;if(dist(x,y,b.x,b.y)<r)return true}
+  return false;
+}
+function gateY(side){return side==='south'?CITY.h/2:-CITY.h/2}
+function nearestGate(){
+  for(let side of ['south','north']){
+    let gy=gateY(side);
+    if(Math.abs(P.x)<108&&Math.abs(P.y-gy)<175)return side;
+  }
+  return null;
+}
+function openGate(side){
+  if(!side)return;
+  let was=gateT[side]>0;gateT[side]=6.5;
+  if(!was)toast((side==='south'?'南':'北')+'城门已开启（6 秒后自动关闭）','gold');
+}
+function updateGate(dt,dx,dy){
+  for(let side of ['south','north']){
+    let gy=gateY(side),near=Math.abs(P.x)<100&&Math.abs(P.y-gy)<165;
+    let inside=side==='south'?P.y<gy:P.y>gy;
+    let toward=side==='south'?dy: -dy; // 朝南为正
+    let intent=near&&(inside?toward>.28:toward<-.28);
+    if(intent)gateT[side]=Math.max(gateT[side],2.2);
+    if(gateT[side]>0){
+      let inDoor=Math.abs(P.x)<62&&Math.abs(P.y-gy)<26;
+      gateT[side]-=dt*(inDoor?.25:1);
+      if(gateT[side]<0)gateT[side]=0;
+    }
+  }
+}
+function moveEntity(e,dx,dy){let nx=e.x+dx,ny=e.y+dy;
+  if(!blocked(nx,e.y))e.x=nx;
+  if(!blocked(e.x,ny))e.y=ny;
+}
+// ===================== 更新主循环逻辑 =====================
+function update(dt){
+  T+=dt;clockT+=dt*1.2;if(clockT>=120){clockT=0;day++}
+  waveT-=dt;if(waveT<=0)spawnWave();
+  chunkCheckT-=dt;if(chunkCheckT<=0){chunkCheckT=.4;ensureChunks(P.x,P.y)}
+  // 树场生长
+  for(let t of world.trees){
+    if(t.stage<3&&t.grow<1){t.grow+=dt/(14+world.treeLv*5);if(t.grow>=1){t.grow=0;t.stage++}}
+  }
+  // 矿脉再生
+  for(let o of world.ores){if(o.amount<=0){o.respawn-=dt;if(o.respawn<=0)o.amount=o.maxAmount}
+    if(o.shake>0)o.shake-=dt}
+  // 玩家
+  P.attackCd=Math.max(0,P.attackCd-dt);P.dashCd=Math.max(0,P.dashCd-dt);P.hurtT=Math.max(0,P.hurtT-dt);
+  let dx=(keys['d']?1:0)-(keys['a']?1:0)+touchMove.x,dy=(keys['s']?1:0)-(keys['w']?1:0)+touchMove.y;
+  if(P.dashT>0){P.dashT-=dt;moveEntity(P,P.dashVx*dt,P.dashVy*dt)}
+  else if(Math.hypot(dx,dy)>.05){let l=Math.hypot(dx,dy);let sp=205;
+    moveEntity(P,dx/l*sp*dt,dy/l*sp*dt);P.walk+=dt*11;P.dir=Math.atan2(dy,dx)}
+  updateGate(dt,dx,dy);
+  if(touchMode){if(touchAim!==null)P.aim=touchAim;else if(touchAttack)P.aim=autoAim();else P.aim=P.dir}
+  else P.aim=Math.atan2(mouse.y-canvas.height/2-(P.y-cam.y),mouse.x-canvas.width/2-(P.x-cam.x));
+  if((mouse.down||touchAttack)&&gameOn)playerAttack();
+  // 丧尸 AI
+  for(let z of [...world.zombies]){
+    let c=ZOMBIES[z.lv];z.atkCd=Math.max(0,z.atkCd-dt);z.hurt=Math.max(0,z.hurt-dt);z.acidCd-=dt;
+    // 目标选择：优先玩家（若近），否则守卫/部队/建筑/主城
+    let tx=P.x,ty=P.y,tgt=P,d=dist(z.x,z.y,P.x,P.y);
+    if(d>420){
+      for(let s of [...world.guards,...world.troops]){
+        let dd=dist(z.x,z.y,s.x,s.y);if(dd<d&&dd<300){d=dd;tx=s.x;ty=s.y;tgt=s}}
+      if(d>360&&inCity(z.x,z.y,60)){
+        let gx=clamp(z.x,-CITY.w/2,CITY.w/2),gy=clamp(z.y,-CITY.h/2,CITY.h/2);
+        // 冲向城墙/门
+        tx=0;ty=z.y>0?CITY.h/2+10:-CITY.h/2-10;d=dist(z.x,z.y,tx,ty);tgt=null;
+      }
+      if(P.territory&&inTerritory(z.x,z.y,260)&&d>260){
+        let b=world.builds.find(b=>dist(z.x,z.y,b.x,b.y)<180);
+        if(b){tx=b.x;ty=b.y;d=dist(z.x,z.y,tx,ty);tgt=b}
+      }
+    }
+    let dd=dist(z.x,z.y,tx,ty);
+    if(dd>c.r+20&&z.atkCd<=0){
+      let a=Math.atan2(ty-z.y,tx-z.x);
+      let nx=z.x+Math.cos(a)*c.spd*dt,ny=z.y+Math.sin(a)*c.spd*dt;
+      if(!blocked(nx,z.y))z.x=nx;else if(z.lv>=3&&dist(z.x,z.y,0,CITY.h/2)<90){P.wallHP=Math.max(0,P.wallHP-3)}
+      if(!blocked(z.x,ny))z.y=ny;
+      z.walk+=dt*(c.spd/9);z.dir=a;
+    }else if(z.atkCd<=0){
+      z.atkCd=1.0;
+      if(z.lv===4&&tgt&&dist(z.x,z.y,tx,ty)<280&&z.acidCd<=0){
+        acid.push({x:z.x,y:z.y-20,vx:(tx-z.x)/Math.max(.2,dd)*250,vy:(ty-z.y)/Math.max(.2,dd)*250,life:1.2,dmg:c.dmg});
+        z.acidCd=3.5;
+      }else if(tgt===P&&dist(z.x,z.y,P.x,P.y)<c.r+30)hurtPlayer(c.dmg);
+      else if(tgt&&tgt.hp!==undefined){tgt.hp-=c.dmg;if(tgt.hp<=0)removeGuard(tgt)}
+      else if(!tgt&&z.lv>=3){P.wallHP=Math.max(0,P.wallHP-6);if(P.wallHP<=0){P.wallHP=300;toast('主城城墙受损，守备队已紧急修复！','bad')}}
+    }
+  }
+  // 守卫与部队 AI
+  for(let s of [...world.guards,...world.troops]){
+    s.atkCd=Math.max(0,(s.atkCd||0)-dt);
+    let home=s.home||null,stay=P.troopStay===false&&s.type;
+    let tx=null,ty=null,best=stay?340:260,atkRange=stay?340:260;
+    if(s.range){atkRange=s.range;best=s.range}
+    for(let z of world.zombies){let d=dist(s.x,s.y,z.x,z.y);if(d<best){best=d;tx=z.x;ty=z.y;s.target=z}}
+    let mx=stay?(home?s.homeX:TERR.x+TERR.w/2):P.x;
+    let my=stay?(home?s.homeY:TERR.y+TERR.h/2):P.y;
+    if(stay&&dist(s.x,s.y,mx,my)>70){tx=mx;ty=my;s.target=null}
+    else if(!tx&&dist(s.x,s.y,mx,my)>110){tx=mx;ty=my}
+    if(tx!==null){
+      let d=dist(s.x,s.y,tx,ty),a=Math.atan2(ty-s.y,tx-s.x);s.dir=a;
+      let range=s.range||(s.type?TROOPS[s.type].range:48);
+      if(d>range*.85){let sp=s.spd||95;let nx=s.x+Math.cos(a)*sp*dt,ny=s.y+Math.sin(a)*sp*dt;
+        if(!blocked(nx,s.y))s.x=nx;if(!blocked(s.x,ny))s.y=ny;s.walk=(s.walk||0)+dt*10}
+      else if(s.atkCd<=0){
+        s.atkCd=s.cd||.8;
+        let dmg=s.dmg||16;
+        if(s.range){
+          bullets.push({x:s.x,y:s.y-20,vx:Math.cos(a)*800,vy:Math.sin(a)*800,dmg,life:range/800,from:'ally',pierce:0,hit:[]});
+          burst(s.x+Math.cos(a)*14,s.y-20+Math.sin(a)*14,3,'#ffcf6e',90,2);
+        }else if(s.target){damageZombie(s.target,dmg,'ally')}
+      }
+    }
+  }
+  // 子弹
+  for(let i=bullets.length-1;i>=0;i--){let b=bullets[i];
+    b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
+    let hit=false;
+    for(let z of [...world.zombies]){
+      if(b.hit.includes(z.id))continue;
+      if(dist(b.x,b.y,z.x,z.y-20)<ZOMBIES[z.lv].r+7){
+        damageZombie(z,b.dmg,b.from);b.hit.push(z.id);hit=true;
+        if(b.pierce>0)b.pierce--;else break;
+      }
+    }
+    if(hit&&b.pierce<=0||b.life<=0||dist(b.x,b.y,P.x,P.y)>2200)bullets.splice(i,1);
+    else if(b.from==='player'){let o=nearestOre(b.x,b.y,20);if(o&&o.amount>0){burst(b.x,b.y,3,ORES.find(k=>k.res===o.type).col,60,2)}}
+  }
+  // 酸液
+  for(let i=acid.length-1;i>=0;i--){let a=acid[i];a.x+=a.vx*dt;a.y+=a.vy*dt;a.life-=dt;
+    if(dist(a.x,a.y,P.x,P.y)<22){hurtPlayer(a.dmg);burst(a.x,a.y,8,'#9ae85a',80,3);acid.splice(i,1)}
+    else if(a.life<=0)acid.splice(i,1)}
+  // 领地箭塔
+  for(let b of world.builds){if(b.type!=='tower')continue;b.cd=Math.max(0,(b.cd||0)-dt);
+    if(b.cd>0)continue;let best=null,bd=300;
+    for(let z of world.zombies){let d=dist(b.x,b.y,z.x,z.y);if(d<bd){bd=d;best=z}}
+    if(best){b.cd=.65;let a=Math.atan2(best.y-b.y,best.x-b.x);
+      bullets.push({x:b.x,y:b.y-65,vx:Math.cos(a)*820,vy:Math.sin(a)*820,dmg:26,life:.45,from:'ally',pierce:0,hit:[]});
+      burst(b.x,b.y-68,3,'#ffd88a',70,2)}
+  }
+  // 粒子/飘字
+  for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.life-=dt;
+    if(!p.arc){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96}
+    if(p.life<=0)particles.splice(i,1)}
+  for(let i=floaters.length-1;i>=0;i--){let f=floaters[i];f.y-=28*dt;f.t-=dt*.9;if(f.t<=0)floaters.splice(i,1)}
+  // 世界丧尸上限控制与补充
+  if(world.zombies.length<65&&Math.random()<dt*.35){
+    let a=rnd(0,6.283),r=rnd(850,1500),x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;
+    let lv=Math.random()<.6?1:Math.random()<.88?2:Math.random()<.96?3:4;spawnZombie(x,y,lv);
+  }
+  cam.x+=(P.x-cam.x)*Math.min(1,dt*7);cam.y+=(P.y-cam.y)*Math.min(1,dt*7);
+}
+function removeGuard(s){let arr=world.guards.includes(s)?world.guards:world.troops;
+  let i=arr.indexOf(s);if(i>=0)arr.splice(i,1);
+  if(s.type&&P.troopCount)P.troopCount--;
+}
+// ===================== UI 更新 =====================
+function updateUI(){
+  document.getElementById('hpfill').style.width=(P.hp/P.maxhp*100)+'%';
+  document.getElementById('hptxt').textContent=Math.ceil(P.hp)+' / '+P.maxhp;
+  let show=['gold','silver','iron','copper','silicon','diamond','wood','stone','food','herb','leather','powder','steel','ammo'];
+  document.getElementById('resbar').innerHTML=show.map(k=>`<span class="res" title="${RES[k].n}"><span class="ic" style="color:${RES[k].c}">${RES[k].i}</span><b>${P.res[k]||0}</b></span>`).join('');
+  document.getElementById('waveBadge').textContent=wave>0?('第 '+wave+' 波 · 下次 '+(waveT|0)+'s'):('尸潮倒计时 '+(waveT|0)+'s');
+  let hh=Math.floor(clockT/2)+8,mm=Math.floor((clockT%2)*30);
+  document.getElementById('clock').textContent='第'+day+'天 '+String(hh%24).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+  document.getElementById('equip').innerHTML=`<div class="er"><span class="k">主手</span><b>${P.hotbar[P.slot]?ITEMS[P.hotbar[P.slot]].n:'空手'}</b></div>
+    <div class="er"><span class="k">护甲</span><b>${P.armor?ITEMS[P.armor].n+' · 减伤'+Math.round(ITEMS[P.armor].def*100)+'%':'无'}</b></div>
+    <div class="er"><span class="k">击杀 / 部队</span><b>${P.kills} / ${world.troops.length}</b></div>
+    <div class="er"><span class="k">城防 / 树场</span><b>${P.wallHP} / ${world.trees.filter(t=>t.stage>0).length}棵</b></div>`;
+  let q=P.quest===0?'清剿城外尸群':P.quest===1?'扩张领地':P.quest===2?'猎杀暴君':'边境守护者';
+  let qd=P.quest===0?('击杀 10 只丧尸并在守备队长处领取清剿悬赏（奖励 220银 + 弹药）')
+    :P.quest===1?('购买领地契约并建造 3 座领地建筑（奖励 500银 + 钢锭×4）')
+    :P.quest===2?('击杀 1 只 5 级暴君（奖励 2金子 + 钻石×3）')
+    :('已完成全部主线目标，建立你的末日防线！');
+  document.getElementById('quest').innerHTML=`<h4>◆ 当前目标 · ${q}</h4><div>${qd}</div>`;
+  let hb='';for(let i=0;i<6;i++){let id=P.hotbar[i],it=id?ITEMS[id]:null;
+    hb+=`<div class="slot ${i===P.slot?'sel':''}" onclick="selectSlot(${i})"><span class="n">${i+1}</span>
+      <div class="gi">${it?it.g:'·'}</div><div class="gn">${it?it.n:''}</div>
+      ${it&&it.t==='use'?`<span class="cnt">${P.inv[id]||0}</span>`:''}</div>`}
+  document.getElementById('hotbar').innerHTML=hb;
+  let em=sessionEmail();
+  document.getElementById('accBadge').textContent=em?('💾 '+em.split('@')[0]):'💾 访客存档';
+}
+function selectSlot(i){P.slot=i;updateUI()}
+// ===================== 面板系统 =====================
+function openModal(type,tab=''){
+  if(!gameOn)return;modal=type;modalTab=tab;document.getElementById('modal').classList.add('show');renderModal();
+}
+function closeModal(){modal=null;buildMode=null;document.getElementById('modal').classList.remove('show')}
+function tradePrice(k,buy){let v=RES[k].v;return buy?Math.ceil(v*1.35):Math.floor(v*.72)}
+function renderModal(){
+  let body=document.getElementById('mbody'),tabs=document.getElementById('tabs'),title=document.getElementById('mtitle');
+  tabs.innerHTML='';
+  if(modal==='trade'){
+    title.textContent='💼 商业交易 · 商人老杰克';
+    let cats=[['res','资源矿物'],['curr','货币兑换'],['sup','补给']];
+    if(!modalTab)modalTab='res';
+    tabs.innerHTML=cats.map(c=>`<button class="${modalTab===c[0]?'on':''}" onclick="modalTab='${c[0]}';renderModal()">${c[1]}</button>`).join('');
+    let list=modalTab==='curr'?['gold','silver']:modalTab==='sup'?['wood','stone','food','herb','leather','powder','ammo','steel']:
+      ['iron','copper','silicon','diamond','gold','silver','steel','ammo'];
+    body.innerHTML=`<div class="hint">金子与银子为通用货币：<b>1 金子 = 100 银子</b>。当前持有 <b style="color:var(--gold)">${P.res.gold} 金 ${P.res.silver} 银</b>（合计 ${silverOf()} 银）。买卖存在少量价差。</div>
+      <div class="grid">`+list.map(k=>{
+        let bp=tradePrice(k,true),sp=tradePrice(k,false);
+        let cur=k==='gold'?'1 金 = 100 银（按面值兑换）':k==='silver'?'基础货币，不可购买':'买入 '+bp+'银 / 卖出 '+sp+'银';
+        return `<div class="card"><div class="cn"><span style="color:${RES[k].c}">${RES[k].i}</span> ${RES[k].n} <span class="tag">持有 ${P.res[k]||0}</span></div>
+          <div class="cd">${cur}</div><div class="cf">
+          ${k!=='silver'?`<button class="buy" onclick="buyRes('${k}')">买 ${k==='gold'?'1金(100银)':bp+'银'}</button>`:'<span></span>'}
+          ${k!=='silver'?`<button onclick="sellRes('${k}')">卖 ${k==='gold'?'得100银':'+'+sp+'银'}</button>`:''}</div></div>`
+      }).join('')+`</div>`;
+  }else if(modal==='craft'){
+    title.textContent='⚒ 锻造合成台';
+    let cats=['全部','弹药','材料','医疗','近战','工具','枪械','护甲'];if(!modalTab)modalTab='全部';
+    tabs.innerHTML=cats.map(c=>`<button class="${modalTab===c?'on':''}" onclick="modalTab='${c}';renderModal()">${c}</button>`).join('');
+    let list=RECIPES.filter(r=>modalTab==='全部'||r.cat===modalTab);
+    body.innerHTML=`<div class="hint">消耗资源合成武器、工具、枪械、护甲与补给。不同材质决定伤害与采矿等级；合成的装备会自动放入快捷栏空位。</div>
+      <div class="grid">`+list.map(r=>{
+        let it=ITEMS[r.out],isRes=!!RES[r.out],ok=hasCost(r.cost);
+        let cost=Object.entries(r.cost).map(([k,v])=>`<span class="${(P.res[k]||0)>=v?'ok':'no'}">${RES[k].n} ${P.res[k]||0}/${v}</span>`).join(' · ');
+        return `<div class="card ${ok?'':'locked'}"><div class="cn">${isRes?`<span style="color:${RES[r.out].c}">${RES[r.out].i}</span>`:it.g} ${isRes?RES[r.out].n+' ×'+r.cnt:it.n} <span class="tag">${r.cat}</span></div>
+          <div class="cd">${isRes?(r.out==='ammo'?'各类枪械通用弹药':r.out==='steel'?'铁+硅高温精炼的合金':'基础合成材料'):it.desc+(it.dmg?' · 伤害 '+it.dmg:'')+(it.lv?' · 可采1~'+it.lv+'级矿':'')+(it.def?' · 减伤'+Math.round(it.def*100)+'%':'')}</div>
+          <div class="cost">${cost}</div><div class="cf"><span class="tag ${ok?'g':''}">${ok?'材料充足':'材料不足'}</span>
+          <button class="${ok?'primary':''}" ${ok?'':'disabled'} onclick="craft('${r.id}')">合成 ×${r.cnt}</button></div></div>`
+      }).join('')+`</div>`;
+  }else if(modal==='tree'){
+    title.textContent='🌳 树场 · 林务员艾拉';
+    let grown=world.trees.filter(t=>t.stage===3),mid=world.trees.filter(t=>t.stage===1||t.stage===2),young=world.trees.filter(t=>t.stage===0);
+    let value=grown.length*8+mid.length*4+young.length*1;
+    let unlocked=Math.min(20,12+(world.treeLv-1)*4);
+    body.innerHTML=`<div class="hint">主城内有天然生长树场，树木会随时间从幼苗成长为成树。<b>林务员按树的数量与成长阶段兑换银子</b>：成树 8 银 / 小树 4 银 / 幼苗 1 银。兑换后树木重新栽种并继续生长。注意：城外平地没有树，木材只能来自树场。</div>
+      <div class="row" style="margin-bottom:12px">
+        <span class="tag g">成树 ${grown.length} 棵</span><span class="tag">小树 ${mid.length} 棵</span><span class="tag">幼苗 ${young.length} 棵</span>
+        <span class="tag gold">当前可兑 ${value} 银</span><span class="tag blue">树位 ${unlocked}/20 · 生长等级 Lv${world.treeLv}</span>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="cn">💰 按树数量兑换银子</div><div class="cd">按照当前树场所有树木的阶段结算，结算后全部重新播种。</div>
+          <div class="cf"><span class="tag gold">+${value} 银</span><button class="primary" ${value<=0?'disabled':''} onclick="harvestTrees()">立即兑换</button></div></div>
+        <div class="card"><div class="cn">🌱 补种 / 催熟一棵树</div><div class="cd">花费 45 银，将一棵空地或幼苗直接催熟为成树。</div>
+          <div class="cf"><span class="tag gold">45 银</span><button class="buy" onclick="plantTree()">催熟一棵</button></div></div>
+        <div class="card"><div class="cn">🧺 扩建树场 Lv${world.treeLv}→Lv${world.treeLv+1}</div>
+          <div class="cd">增加 4 个树位并大幅加快生长速度（最高 Lv3，20 树位）。</div>
+          <div class="cf"><span class="tag gold">${world.treeLv>=3?'已满级':(world.treeLv*280)+' 银'}</span>
+            <button ${world.treeLv>=3?'disabled':''} onclick="upgradeTree()">扩建</button></div></div>
+      </div>`;
+  }else if(modal==='territory'){
+    title.textContent='🗺 城外领地 · 拓荒官玛莎';
+    let unlocked=Math.min(20,12+(world.treeLv-1)*4);
+    if(!P.territory){
+      body.innerHTML=`<div class="hint">在主城东侧（小地图蓝色区域）拥有一块专属领地，可自由建造围墙、箭塔、兵营、军械库、锻炉与主堡，并训练属于自己的保卫部队。城外荒原只有金属矿脉，领地是你在城外的根基。</div>
+        <div class="card" style="max-width:420px"><div class="cn">📜 购买领地契约</div>
+        <div class="cd">获得 520×440 的城外领地使用权，解锁建造与部队训练。</div>
+        <div class="cf"><span class="tag gold">500 银</span><button class="primary" onclick="buyTerritory()">购买契约</button></div></div>`;
+    }else{
+      let cap=world.builds.filter(b=>b.type==='barracks').length*8+world.builds.filter(b=>b.type==='keep').length*12+6;
+      tabs.innerHTML=`<button class="${modalTab!=='troops'?'on':''}" onclick="modalTab='build';renderModal()">领地建设</button>
+        <button class="${modalTab==='troops'?'on':''}" onclick="modalTab='troops';renderModal()">训练保卫部队</button>`;
+      if(modalTab==='troops'){
+        body.innerHTML=`<div class="hint">部队上限 <b>${cap}</b>，当前 <b>${world.troops.length}</b>。部队会自动攻击附近丧尸；可切换「跟随玩家」或「驻守领地」。</div>
+          <div class="row" style="margin-bottom:10px"><button onclick="P.troopStay=(P.troopStay===false);toast('全军改为驻守领地','good')" class="${P.troopStay!==false?'primary':''}">🛡 驻守领地</button>
+          <button onclick="P.troopStay=false;toast('全军改为跟随玩家','good')" class="${P.troopStay===false?'primary':''}">⚔ 跟随玩家</button></div>
+          <div class="grid">`+Object.entries(TROOPS).map(([k,t])=>{
+            let hasBuild=world.builds.some(b=>b.type===t.need);
+            let cost={food:t.food};if(t.wood)cost.wood=t.wood;if(t.iron)cost.iron=t.iron;if(t.ammo)cost.ammo=t.ammo;if(t.steel)cost.steel=t.steel;
+            let ok=hasBuild&&hasCost(cost)&&silverOf()>=t.silver&&world.troops.length<cap;
+            return `<div class="card ${ok?'':'locked'}"><div class="cn">${t.col?'🪖':''} ${t.n} <span class="tag ${hasBuild?'g':'red'}">${hasBuild?'已解锁':'需'+(t.need==='barracks'?'兵营':'军械库')}</span></div>
+              <div class="cd">${t.desc} · 生命 ${t.hp} / 伤害 ${t.dmg} / 射程 ${t.range}</div>
+              <div class="cost">${Object.entries(cost).map(([a,b])=>`<span class="${(P.res[a]||0)>=b?'ok':'no'}">${RES[a].n} ${b}</span>`).join(' · ')} <span class="${silverOf()>=t.silver?'ok':'no'}">${t.silver} 银</span></div>
+              <div class="cf"><span class="tag">${world.troops.filter(u=>u.type===k).length} 名在役</span>
+              <button class="${ok?'primary':''}" ${ok?'':'disabled'} onclick="trainTroop('${k}')">训练 1 名</button></div></div>`
+          }).join('')+`</div>`;
+      }else{
+        body.innerHTML=`<div class="hint">领地位于主城东侧蓝色虚线区域。选择建筑后关闭面板，在领地内<b>左键点击空地</b>放置；建筑可被丧尸攻击，箭塔会自动防御。当前已建 <b>${world.builds.length}</b> 座，部队上限 <b>${world.builds.filter(b=>b.type==='barracks').length*8+world.builds.filter(b=>b.type==='keep').length*12+6}</b>。</div>
+          <div class="grid">`+Object.entries(BUILDINGS).map(([k,b])=>{
+            let ok=hasCost(b.cost)&&silverOf()>=b.silver;
+            return `<div class="card ${ok?'':'locked'}"><div class="cn">${b.g} ${b.n} <span class="tag">${world.builds.filter(x=>x.type===k).length} 座</span></div>
+              <div class="cd">${b.desc}</div><div class="cost">${Object.entries(b.cost).map(([a,v])=>`<span class="${(P.res[a]||0)>=v?'ok':'no'}">${RES[a].n} ${v}</span>`).join(' · ')}
+              <span class="${silverOf()>=b.silver?'ok':'no'}">${b.silver} 银</span></div>
+              <div class="cf"><span class="tag">耐久 ${b.hp}</span><button class="${ok?'primary':''}" ${ok?'':'disabled'} onclick="chooseBuild('${k}')">选点建造</button></div></div>`
+          }).join('')+`</div>`;
+      }
+    }
+  }else if(modal==='defense'){
+    title.textContent='🛡 城防事务 · 守备队长铁壁';
+    let taskCost=10+P.bountyTier*6;
+    body.innerHTML=`<div class="hint">主城是最后的庇护所，南北城门平时紧闭，只有玩家靠近并朝门外移动（或按 E / 点交互键）才会开启，6 秒后自动关闭。四面石墙与守备队阻挡尸潮，也可以雇佣额外守卫随行保护。</div>
+      <div class="grid">
+        <div class="card"><div class="cn">🧱 城防状况 <span class="tag ${P.wallHP>500?'g':'red'}">${P.wallHP}/1000</span></div>
+          <div class="cd">尸潮中丧尸会撞击城墙，耐久耗尽将紧急抢修并消耗物资。</div>
+          <div class="cf"><span class="tag gold">60银 + 石头×6</span><button class="buy" onclick="repairWall()">修复城防</button></div></div>
+        <div class="card"><div class="cn">🪖 雇佣守备队员 <span class="tag">${world.guards.length}/10</span></div>
+          <div class="cd">随行护卫，自动攻击附近丧尸，生命 200。</div>
+          <div class="cf"><span class="tag gold">110 银 / 名</span><button class="buy" onclick="hireGuard()">雇佣</button></div></div>
+        <div class="card"><div class="cn">📋 清剿悬赏 · 第 ${Math.floor(P.quest/2)+1} 阶段</div>
+          <div class="cd">击杀 ${taskCost} 只丧尸可领取赏金与弹药补给。</div>
+          <div class="cf"><span class="tag g">进度 ${Math.min(P.questKills,taskCost)}/${taskCost}</span>
+            <button class="${P.questKills>=taskCost?'primary':''}" ${P.questKills>=taskCost?'':'disabled'} onclick="claimBounty(${taskCost})">领取悬赏</button></div></div>
+      </div>
+      <div class="sec">丧尸档案（最高 5 级）</div><div class="grid">`+
+      Object.entries(ZOMBIES).map(([lv,z])=>`<div class="card"><div class="cn"><span style="color:#ff8fa3">${'★'.repeat(lv)}</span> Lv${lv} ${z.n}</div>
+        <div class="cd">生命 ${z.hp} · 移速 ${z.spd} · 伤害 ${z.dmg} · 护甲 ${Math.round(z.armor*100)}% · 掉落 ${z.drop.map(d=>RES[d].n).join('、')} 与 ${z.silver[0]}~${z.silver[1]} 银</div></div>`).join('')+`</div>`;
+  }else if(modal==='bag'){
+    title.textContent='🎒 背包与装备';
+    let entries=Object.entries(P.inv).filter(([k,v])=>v>0);
+    body.innerHTML=`<div class="hint">点击武器/工具装备到选中快捷栏，点击护甲穿戴，点击药品直接使用。快捷栏当前选中第 ${P.slot+1} 格。</div>
+      <div class="grid">`+entries.map(([k,v])=>{
+        let it=ITEMS[k];if(!it)return '';
+        return `<div class="card"><div class="cn">${it.g} ${it.n} <span class="tag">×${v}</span></div>
+          <div class="cd">${it.desc+(it.dmg?' · 伤害 '+it.dmg:'')+(it.pow?' · 采集力 '+it.pow:'')+(it.def?' · 减伤'+Math.round(it.def*100)+'%':'')}</div>
+          <div class="cf"><span class="tag">${it.t==='use'?'消耗品':it.t==='armor'?'护甲':it.t==='gun'?'枪械':it.t==='pick'?'镐':it.t==='axe'?'斧':'武器'}</span>
+          <button onclick="equipFromBag('${k}')">${it.t==='use'?'使用':it.t==='armor'?'穿戴':'装备'}</button></div></div>`
+      }).join('')+`</div>`;
+  }else if(modal==='save'){
+    title.textContent='💾 邮箱账号 · 存档进度';
+    let acc=currentAccount();
+    if(acc){
+      body.innerHTML=`<div class="hint">账号 <b style="color:var(--gold)">${sessionEmail()}</b> · 游戏中每 20 秒自动保存至自动存档，也可随时手动保存。<b>免验证码</b>，账号与存档仅保存在本机浏览器，不联网上传；清除浏览器数据会丢失进度。</div>
+        <div class="row" style="margin-bottom:12px"><button class="primary" onclick="saveToSlot(0)">立即保存自动存档</button><button onclick="logoutAccount()">退出登录</button></div>
+        <div class="grid">${Array.from({length:SAVE_SLOTS},(_,i)=>{
+          let s=readSlot(i);
+          return `<div class="card slot-card"><div class="sc-h"><div class="cn">${i===0?'⚡ 自动存档':'📁 '+slotName(i)} <span class="tag ${i===0?'gold':'blue'}">${i===0?'每 20 秒':'手动槽'}</span></div></div>
+            ${slotSummary(s)}
+            <div class="sc-b"><button class="buy" onclick="saveToSlot(${i})">保存</button>
+            <button ${s?'':'disabled'} onclick="loadSlot(${i})">读取</button>
+            <button class="danger" ${s?'':'disabled'} onclick="deleteSlot(${i})">删除</button></div></div>`;
+        }).join('')}</div>`;
+    }else{
+      let g=lsGet(GUEST_KEY);
+      body.innerHTML=`<div class="hint">注册或登录邮箱即可拥有 <b>3 个专属存档位</b> 并跨会话恢复进度；<b>无需验证码</b>。账号与存档仅保存在本机浏览器，不联网上传。未登录也可使用访客存档。</div>
+        <div class="card slot-card" style="max-width:430px;margin:0 auto 14px"><div class="cn">👤 访客自动存档 <span class="tag">免登录</span></div>
+          ${slotSummary(g)}
+          <div class="sc-b"><button class="buy" onclick="saveToSlot(0)">保存到访客存档</button>
+          <button ${g?'':'disabled'} onclick="loadSlot(0)">读取</button>
+          <button class="danger" ${g?'':'disabled'} onclick="deleteSlot(0)">删除</button></div></div>
+        <div style="max-width:430px;margin:0 auto">${authFormHTML('save',authMode)}</div>`;
+    }
+  }else if(modal==='ruin'){
+    let r=activeRuin;if(!r){closeModal();return}
+    let t=RUIN_TYPES[r.type],done=r.looted.filter(Boolean).length;
+    title.textContent='🏚 '+r.name+' · 荒原遗址';
+    body.innerHTML=`<div class="hint" style="border-left:3px solid ${t.col};padding-left:9px">${t.desc}
+      <br>危险等级：Lv${t.lv} · 已搜刮 ${done}/${r.looted.length} 处 · 搜刮有概率惊动附近丧尸。</div>
+      <div class="grid">${r.spots.map((s,i)=>r.looted[i]?
+        `<div class="card locked"><div class="cn">✓ ${s.label}</div><div class="cd">此处已被搜刮一空</div></div>`:
+        `<div class="card"><div class="cn">◆ ${s.label} <span class="tag gold">可搜刮</span></div>
+         <div class="cd">可能找到 ${t.pool.slice(0,3).map(k=>RES[k]?RES[k].n:ITEMS[k]?ITEMS[k].n:k).join('、')} 等物资与银子</div>
+         <div class="cf"><span class="tag ${i===0?'red':'blue'}">${i===0?'高风险':'有风险'}</span>
+         <button class="primary" onclick="lootSpot('${r.id}',${i})">搜刮</button></div></div>`).join('')}</div>`;
+  }
+}
+function equipFromBag(id){
+  let it=ITEMS[id];
+  if(it.t==='use'){let s=P.hotbar.indexOf(id);useItem(s>=0?s:P.slot);return}
+  if(it.t==='armor'){P.armor=id;toast('已穿戴 '+it.n,'good');updateUI();return}
+  let s=P.hotbar.indexOf(id);
+  if(s>=0){P.slot=s}else{
+    let empty=P.hotbar.indexOf(null);
+    if(empty>=0)P.hotbar[empty]=id;else P.hotbar[P.slot]=id;
+  }
+  toast('已装备 '+it.n,'good');updateUI();
+}
+function buyRes(k){
+  let price=k==='gold'?100:tradePrice(k,true);
+  if(!paySilver(price)){toast('银子不足','bad');return}
+  giveRes(k,k==='gold'?1:1);toast('购入 '+RES[k].n+' ×1','good');renderModal();
+}
+function sellRes(k){
+  if((P.res[k]||0)<1){toast('持有数量不足','bad');return}
+  let price=k==='gold'?100:tradePrice(k,false);
+  giveRes(k,-1);addSilver(price);toast('卖出 '+RES[k].n+' ×1，获得 '+price+' 银','good');renderModal();
+}
+function craft(id){
+  let r=RECIPES.find(x=>x.id===id);if(!r||!hasCost(r.cost)){toast('材料不足','bad');return}
+  takeCost(r.cost);
+  if(RES[r.out])giveRes(r.out,r.cnt);else addItem(r.out,r.cnt);
+  toast('合成成功：'+(RES[r.out]?RES[r.out].n:ITEMS[r.out].n)+' ×'+r.cnt,'good');updateUI();renderModal();
+}
+function harvestTrees(){
+  let grown=world.trees.filter(t=>t.stage===3),mid=world.trees.filter(t=>t.stage===1||t.stage===2),young=world.trees.filter(t=>t.stage===0);
+  let val=grown.length*8+mid.length*4+young.length*1;
+  if(val<=0){toast('暂无可兑换的树木','bad');return}
+  world.trees.forEach(t=>{t.stage=0;t.grow=0});
+  addSilver(val);toast('树场结算：收获 '+val+' 银，已重新播种','good');updateUI();renderModal();
+}
+function plantTree(){
+  if(!paySilver(45)){toast('银子不足','bad');return}
+  let t=world.trees.find(t=>t.stage<3);
+  if(!t){toast('树场已满级成树','bad');addSilver(45);return}
+  t.stage=3;t.grow=0;toast('林务员为你催熟了一棵树','good');updateUI();renderModal();
+}
+function upgradeTree(){
+  if(world.treeLv>=3)return;
+  let cost=world.treeLv*280;if(!paySilver(cost)){toast('银子不足','bad');return}
+  world.treeLv++;
+  let unlocked=Math.min(20,12+(world.treeLv-1)*4);
+  world.trees.forEach((t,i)=>{if(i>=unlocked-4&&t.max===false){t.max=true;t.stage=1;t.grow=.5}});
+  toast('树场扩建至 Lv'+world.treeLv+'，新增树位！','good');updateUI();renderModal();
+}
+function buyTerritory(){
+  if(!paySilver(500)){toast('银子不足，需要 500 银','bad');return}
+  P.territory=true;toast('已获得城外领地契约！按 T 开始建设','gold');updateUI();renderModal();
+}
+function chooseBuild(k){buildMode=k;closeModal();toast('在领地蓝色区域内左键点击放置 '+BUILDINGS[k].n,'gold')}
+function placeBuild(x,y){
+  let k=buildMode,b=BUILDINGS[k];
+  if(!inTerritory(x,y,0)){toast('必须建在领地范围内','bad');return}
+  if(world.builds.some(o=>dist(x,y,o.x,o.y)<48)){toast('此处已有建筑，请另选空地','bad');return}
+  if(!hasCost(b.cost)||!paySilver(b.silver)){toast('材料或银子不足','bad');buildMode=null;return}
+  takeCost(b.cost);
+  let horiz=true;
+  if(k==='wall'){horiz=Math.abs(x-TERR.x-TERR.w/2)<Math.abs(y-TERR.y-TERR.h/2)}
+  world.builds.push({type:k,x:Math.round(x/13)*13,y:Math.round(y/13)*13,hp:b.hp,maxhp:b.hp,horiz,cd:0});
+  burst(x,y-20,14,'#c9a676',100,3);toast('建造完成：'+b.n,'good');
+  if(P.quest===1&&world.builds.length>=3){P.quest=2;P.questKills=0;addSilver(500);giveRes('steel',4);toast('目标完成！奖励 500银 + 钢锭×4','gold')}
+  buildMode=null;updateUI();
+}
+function trainTroop(k){
+  let t=TROOPS[k],cap=world.builds.filter(b=>b.type==='barracks').length*8+world.builds.filter(b=>b.type==='keep').length*12+6;
+  if(world.troops.length>=cap){toast('部队已达上限，建造兵营或主堡扩容','bad');return}
+  if(!world.builds.some(b=>b.type===t.need)){toast('需要先建造'+(t.need==='barracks'?'兵营':'军械库'),'bad');return}
+  let cost={food:t.food};if(t.wood)cost.wood=t.wood;if(t.iron)cost.iron=t.iron;if(t.ammo)cost.ammo=t.ammo;if(t.steel)cost.steel=t.steel;
+  if(!hasCost(cost)||!paySilver(t.silver)){toast('资源不足','bad');return}
+  takeCost(cost);
+  world.troops.push({type:k,x:TERR.x+80+rnd(0,60),y:TERR.y+80+rnd(0,60),hp:t.hp,maxhp:t.hp,dmg:t.dmg,range:t.range,
+    cd:t.cd,spd:t.spd,col:t.col,armor:t.armor||0,dir:0,walk:0,atkCd:0,homeX:TERR.x+TERR.w/2,homeY:TERR.y+TERR.h/2});
+  toast('训练完成：'+t.n+' 已加入保卫部队','good');updateUI();renderModal();
+}
+function hireGuard(){
+  if(world.guards.length>=10){toast('守卫人数已满','bad');return}
+  if(!paySilver(110)){toast('银子不足','bad');return}
+  world.guards.push({x:0,y:400,hp:200,maxhp:200,dir:0,walk:0,atkCd:0,dmg:18,range:48,cd:.75,spd:100,col:'#6fa8e0'});
+  toast('守备队员已加入你的队伍','good');updateUI();renderModal();
+}
+function repairWall(){
+  if((P.res.stone||0)<6||!paySilver(60)){toast('需要 60银 + 石头×6','bad');return}
+  P.res.stone-=6;P.wallHP=Math.min(1000,P.wallHP+400);toast('城防已修复 +400','good');updateUI();renderModal();
+}
+function claimBounty(n){
+  if(P.questKills<n)return;P.questKills-=n;P.bountyTier++;
+  if(P.quest===0)P.quest=1;
+  let reward=220+P.bountyTier*40;
+  addSilver(reward);giveRes('ammo',24);giveRes('food',6);toast('悬赏完成！获得 '+reward+'银 + 弹药×24 + 食物×6','gold');updateUI();renderModal();
+}
+// ===================== 场景渲染 =====================
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+window.addEventListener('resize',resize);resize();
+function drawCity(){
+  let g=ctx,hx=CITY.w/2,hy=CITY.h/2;
+  // 城墙
+  for(let y=-hy+34;y<=hy-34;y+=74){
+    drawWallSeg(ctx,-hx,y,false,74);drawWallSeg(ctx,hx,y,false,74);
+  }
+  for(let x=-hx+34;x<=hx-34;x+=76){
+    if(Math.abs(x)>62){drawWallSeg(ctx,x,-hy,true,76);drawWallSeg(ctx,x,hy,true,76)}
+  }
+  drawTower(g,-hx,-hy,46,110,'#c9483f');drawTower(g,hx,-hy,46,110,'#c9483f');
+  drawTower(g,-hx,hy,46,110,'#c9483f');drawTower(g,hx,hy,46,110,'#c9483f');
+  // 南北门楼与可开闭城门
+  drawTower(g,-66,-hy,24,92,'#e0a94e');drawTower(g,66,-hy,24,92,'#e0a94e');
+  drawTower(g,-66,hy,24,92,'#e0a94e');drawTower(g,66,hy,24,92,'#e0a94e');
+  drawGate(g,-hy,'north');drawGate(g,hy,'south');
+  // 商业区
+  drawHouse(g,-390,-140,104,74,70,'#8f4e3d','#a39782','杂货铺');
+  drawStall(g,-310,-100,'#c05a46','交易');
+  drawStall(g,-420,-20,'#4b7fa8','收购');
+  drawHouse(g,-390,70,100,72,66,'#5f6b7b','#8f8a7e','仓库');
+  // 守备营
+  drawHouse(g,-380,-310,120,80,68,'#4c5a68','#8a8577','守备营');
+  drawTent(g,-225,-300);drawTent(g,-225,-220);
+  drawSandbags(g,-360,-215);drawSandbags(g,-270,-215);
+  // 锻造铺
+  drawHouse(g,350,-300,120,80,74,'#7e3d32','#857d72','锻造台');
+  g.fillStyle='#5b4a42';g.fillRect(390,-432,18,44);g.fillStyle='#3b302b';g.fillRect(386,-436,26,6);
+  if(Math.random()<.12)particles.push({x:399,y:-438,vx:rnd(-8,8),vy:-22,life:1.8,max:1.8,col:'rgba(175,182,188,.45)',size:rnd(3,6)});
+  drawAnvil(g,310,-275);
+  // 树场小屋与围栏
+  drawHouse(g,385,180,86,62,58,'#607845','#9c8c70','树场');
+  g.strokeStyle='#6b5238';g.lineWidth=3;g.strokeRect(140,-310,300,290);
+  for(let x=140;x<=440;x+=50){g.beginPath();g.moveTo(x,-310);g.lineTo(x,-298);g.moveTo(x,-22);g.lineTo(x,-10);g.stroke()}
+  // 拓荒官事务所
+  drawHouse(g,110,350,112,74,66,'#5a4d7a','#8d8b88','拓荒署');
+  // 民居
+  drawHouse(g,-160,250,96,68,62,'#7b4f45','#9a9082');
+  drawHouse(g,250,250,96,68,62,'#5c6b66','#9a9082');
+  drawHouse(g,-170,-210,92,66,58,'#6b5a48','#8f8a7e');
+  // 中央纪念碑
+  g.save();g.translate(0,0);g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(6,5,26,11,0,0,6.283);g.fill();
+  g.fillStyle='#5e666c';g.fillRect(-18,-14,36,16);g.fillStyle='#7c858b';g.fillRect(-10,-70,20,56);
+  g.fillStyle='#c9a24b';g.beginPath();g.moveTo(0,-96);g.lineTo(11,-70);g.lineTo(-11,-70);g.closePath();g.fill();g.restore();
+  // 路灯
+  for(let [lx,ly] of [[-480,-380],[480,-380],[-480,380],[480,380],[-62,-320],[62,-320],[-62,320],[62,320],[-340,150],[340,150]]){
+    g.strokeStyle='#2d3338';g.lineWidth=3;g.beginPath();g.moveTo(lx,ly);g.lineTo(lx,ly-64);g.stroke();
+    g.fillStyle='#f2c14e';g.beginPath();g.arc(lx,ly-66,4,0,6.283);g.fill();
+  }
+}
+function drawTent(g,x,y){
+  g.save();g.translate(x,y);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(6,5,32,12,0,0,6.283);g.fill();
+  g.fillStyle='#6c7860';g.beginPath();g.moveTo(-28,0);g.lineTo(0,-46);g.lineTo(28,0);g.closePath();g.fill();
+  g.fillStyle='#54604c';g.beginPath();g.moveTo(0,-46);g.lineTo(28,0);g.lineTo(0,0);g.closePath();g.fill();
+  g.fillStyle='#1d241d';g.beginPath();g.moveTo(-7,0);g.lineTo(0,-22);g.lineTo(7,0);g.closePath();g.fill();g.restore();
+}
+function drawSandbags(g,x,y){for(let i=0;i<4;i++){g.fillStyle=i%2?'#9c8d70':'#8a7c61';
+  g.beginPath();g.ellipse(x+i*15,y,10,5,0,0,6.283);g.fill();
+  g.beginPath();g.ellipse(x+i*15,y-7,9,5,0,0,6.283);g.fill()}}
+function drawAnvil(g,x,y){
+  g.fillStyle='#353b40';g.fillRect(x-12,y-8,24,10);g.fillStyle='#5d666e';
+  g.beginPath();g.moveTo(x-16,y-18);g.lineTo(x+14,y-18);g.lineTo(x+20,y-12);g.lineTo(x-10,y-12);g.closePath();g.fill();
+  if(Math.random()<.25)burst(x,y-18,1,'#ffb347',60,2);
+}
+function drawDebris(g,d){
+  g.save();g.translate(d.x,d.y);g.rotate(d.rot);g.scale(d.size,d.size);
+  g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(6,5,32,14,0,0,6.283);g.fill();
+  if(d.kind===0){ // 废弃汽车
+    g.fillStyle='#4c585e';g.beginPath();g.roundRect(-30,-16,60,26,6);g.fill();
+    g.fillStyle='#64727a';g.beginPath();g.roundRect(-14,-28,30,14,4);g.fill();
+    g.fillStyle='#1c262c';g.fillRect(-10,-25,11,9);g.fillRect(3,-25,11,9);
+    g.fillStyle='#202428';g.beginPath();g.arc(-18,10,6,0,6.283);g.arc(18,10,6,0,6.283);g.fill();
+    g.fillStyle='#9c4a3c';g.fillRect(-28,-2,8,5);
+  }else if(d.kind===1){ // 倒塌楼房
+    g.fillStyle='#3b4042';g.fillRect(-34,-46,68,46);g.fillStyle='#4c5254';g.fillRect(-34,-46,68,8);
+    g.fillStyle='#1a2227';for(let i=0;i<3;i++)for(let j=0;j<2;j++)g.fillRect(-26+i*20,-36+j*18,12,10);
+    g.strokeStyle='#6a6055';g.lineWidth=2;g.beginPath();g.moveTo(-30,-46);g.lineTo(30,-12);g.stroke();
+  }else if(d.kind===2){ // 废弃路灯/电线杆
+    g.strokeStyle='#40474b';g.lineWidth=5;g.beginPath();g.moveTo(0,0);g.lineTo(-8,-68);g.stroke();
+    g.strokeStyle='#4d555a';g.lineWidth=3;g.beginPath();g.moveTo(-8,-66);g.lineTo(16,-62);g.stroke();
+  }else{ // 瓦砾堆
+    g.fillStyle='#4d5255';g.beginPath();g.moveTo(-24,4);g.lineTo(-14,-16);g.lineTo(6,-22);g.lineTo(24,-4);g.closePath();g.fill();
+    g.fillStyle='#666d70';g.beginPath();g.moveTo(-14,-16);g.lineTo(6,-22);g.lineTo(2,-4);g.closePath();g.fill();
+    g.fillStyle='#8a5a3c';g.fillRect(10,-12,10,5);
+  }
+  g.restore();
+}
+function drawGate(g,y,side){
+  let t=gateT[side];
+  let op=t<=0?0:t>5.3?clamp((6.5-t)/1.2,0,1):t<1.2?clamp(t/1.2,0,1):1;
+  let slide=op*54;
+  g.save();g.translate(0,y);
+  g.fillStyle='#0d1216';g.fillRect(-64,-20,128,34);
+  for(let s of [-1,1]){
+    let bx=s*(31+slide);
+    g.fillStyle='#5b4633';g.fillRect(bx-30,-32,60,50);
+    g.strokeStyle='#343c42';g.lineWidth=3;g.strokeRect(bx-30,-32,60,50);
+    g.fillStyle='#3b444b';g.fillRect(bx-30,-22,60,6);g.fillRect(bx-30,-2,60,6);
+    g.fillStyle='#9aa5ad';for(let i=-20;i<=20;i+=10){g.fillRect(bx+i-1.5,-22,3,3);g.fillRect(bx+i-1.5,-2,3,3)}
+  }
+  g.fillStyle='#2b3339';g.fillRect(-66,-46,132,14);
+  g.fillStyle=op>.5?'#5ecb8a':'#e8584f';g.shadowColor=g.fillStyle;g.shadowBlur=8;
+  g.beginPath();g.arc(0,-39,3.5,0,6.283);g.fill();g.shadowBlur=0;
+  g.fillStyle='#d8c290';g.font='bold 10px sans-serif';g.textAlign='center';
+  g.fillText(op>.5?'城门已开':'城门紧闭',0,-52);
+  g.restore();
+}
+function drawRuin(g,r){
+  let t=RUIN_TYPES[r.type],done=r.looted.every(Boolean);
+  g.save();
+  if(r.type==='factory'){
+    drawHouse(g,r.x-16,r.y-4,132,76,84,'#7e4637','#7b756e');
+    g.fillStyle='#4a4642';g.fillRect(r.x+48,r.y-146,22,112);g.fillStyle='#8c5040';g.fillRect(r.x+46,r.y-150,26,8);
+    g.fillStyle='#9a5b3c';g.fillRect(r.x-88,r.y-18,16,24);g.fillRect(r.x-68,r.y-14,16,20);
+    g.strokeStyle='#3c4448';g.lineWidth=5;g.beginPath();g.moveTo(r.x-76,r.y-20);g.lineTo(r.x-76,r.y-56);g.lineTo(r.x-34,r.y-56);g.stroke();
+  }else if(r.type==='survivor'){
+    drawTent(g,r.x-42,r.y-4);drawTent(g,r.x+38,r.y-10);
+    g.fillStyle='#4a3b30';g.fillRect(r.x-6,r.y-6,14,8);
+    g.fillStyle='#f2a244';g.beginPath();g.moveTo(r.x-2,r.y-6);g.lineTo(r.x+1,r.y-26);g.lineTo(r.x+6,r.y-6);g.closePath();g.fill();
+    g.fillStyle='#ffd35c';g.beginPath();g.arc(r.x+1,r.y-9,3,0,6.283);g.fill();
+    drawSandbags(g,r.x-14,r.y+16);
+  }else if(r.type==='lab'){
+    drawHouse(g,r.x,r.y-4,140,84,92,'#4e6870','#a4aeb0','BIO-LAB');
+    g.strokeStyle='#63d8e8';g.lineWidth=3;g.beginPath();g.moveTo(r.x+38,r.y-112);g.lineTo(r.x+56,r.y-112);g.moveTo(r.x+47,r.y-121);g.lineTo(r.x+47,r.y-103);g.stroke();
+    g.fillStyle='#7fd8e8';g.globalAlpha=.55;g.fillRect(r.x-62,r.y-70,16,28);g.fillRect(r.x-42,r.y-70,16,28);g.globalAlpha=1;
+  }else if(r.type==='depot'){
+    drawHouse(g,r.x,r.y-6,122,74,74,'#4b5b4f','#8a8b7e','SUPPLY');
+    drawSandbags(g,r.x-78,r.y+6);drawSandbags(g,r.x+36,r.y+6);
+    g.strokeStyle='#6e7a80';g.lineWidth=3;g.beginPath();g.moveTo(r.x+50,r.y-84);g.lineTo(r.x+50,r.y-126);g.stroke();
+    g.fillStyle='#c05a46';g.beginPath();g.arc(r.x+50,r.y-128,4,0,6.283);g.fill();
+  }else{
+    drawHouse(g,r.x-14,r.y-4,128,80,94,'#6e4a58','#8f8490','MARKET');
+    g.fillStyle='#3b4042';g.fillRect(r.x+42,r.y-72,46,42);
+    g.strokeStyle='#8a5a3c';g.lineWidth=2;g.beginPath();g.moveTo(r.x+42,r.y-72);g.lineTo(r.x+86,r.y-30);g.stroke();
+    drawDebris(g,{x:r.x-86,y:r.y+14,kind:0,rot:-.22,size:.85});
+  }
+  // 搜刮点指示
+  r.spots.forEach((s,i)=>{
+    if(r.looted[i]){g.fillStyle='rgba(130,140,140,.5)';g.beginPath();g.arc(s.x,s.y-12,3.5,0,6.283);g.fill()}
+    else{g.fillStyle=t.col;g.shadowColor=t.col;g.shadowBlur=9;
+      g.beginPath();g.arc(s.x,s.y-14+Math.sin(T*3+i)*2,4.5,0,6.283);g.fill();g.shadowBlur=0}
+  });
+  g.fillStyle=done?'#7c8d84':t.col;g.font='bold 12px sans-serif';g.textAlign='center';
+  g.fillText((done?'✓ ':'◆ ')+r.name,r.x,r.y-132);
+  g.restore();
+}
+function render(){
+  let w=canvas.width,h=canvas.height;
+  ctx.fillStyle='#0c1014';ctx.fillRect(0,0,w,h);
+  ctx.save();ctx.translate(Math.round(w/2-cam.x),Math.round(h/2-cam.y));
+  drawGround();
+  for(let d of bloodDecals){ctx.fillStyle=`rgba(94,18,22,${d.a})`;ctx.beginPath();ctx.ellipse(d.x,d.y,d.r,d.r*.55,0,0,6.283);ctx.fill()}
+  drawCity();
+  // 可排序实体列表
+  let list=[];
+  for(let d of world.debris)if(inView(d.x,d.y,120))list.push({y:d.y,f:()=>drawDebris(ctx,d)});
+  for(let r of world.ruins)if(inView(r.x,r.y,240))list.push({y:r.y,f:()=>drawRuin(ctx,r)});
+  world.trees.forEach(t=>{if(inView(t.x,t.y,80))list.push({y:t.y,f:()=>drawTree(ctx,t.x,t.y,t.stage,Math.sin(T*1.3+t.x)*.6)})});
+  world.ores.forEach(o=>{if(o.amount>0&&inView(o.x,o.y,80))list.push({y:o.y,f:()=>drawOre(ctx,o)})});
+  world.builds.forEach(b=>{if(inView(b.x,b.y,80))list.push({y:b.y,f:()=>drawPlayerBuild(ctx,b)})});
+  NPCS.forEach(n=>{if(inView(n.x,n.y,80))list.push({y:n.y,f:()=>drawNPC(ctx,n)})});
+  world.zombies.forEach(z=>{if(inView(z.x,z.y,100))list.push({y:z.y,f:()=>drawZombie(ctx,z)})});
+  world.guards.forEach(s=>{if(inView(s.x,s.y,80))list.push({y:s.y,f:()=>drawHuman(ctx,s,{cloth:'#37526e',helm:'#9aa7b4',armor:'iron_armor',weapon:'iron_sword',label:'守备',hpbar:true,hp:s.hp,maxhp:s.maxhp||200})})});
+  world.troops.forEach(s=>{if(inView(s.x,s.y,80))list.push({y:s.y,f:()=>drawTroop(ctx,s)})});
+  list.push({y:P.y,f:()=>drawHuman(ctx,P,{cloth:P.armor?'#3d4f60':'#4d6b7a',helm:P.armor==='diamond_armor'?'#8be9ff':P.armor==='steel_armor'?'#c2d0dc':null,
+    armor:P.armor,weapon:P.hotbar[P.slot],aim:P.aim,label:'你',hurt:P.hurtT>0})});
+  list.sort((a,b)=>a.y-b.y).forEach(e=>e.f());
+  // 子弹
+  for(let b of bullets){ctx.strokeStyle=b.from==='player'?'#ffd87a':'#9dd8ff';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-b.vx*.018,b.y-b.vy*.018);ctx.stroke()}
+  for(let a of acid){ctx.fillStyle='#9ae85a';ctx.shadowColor='#9ae85a';ctx.shadowBlur=10;
+    ctx.beginPath();ctx.arc(a.x,a.y,5,0,6.283);ctx.fill();ctx.shadowBlur=0}
+  // 粒子
+  for(let p of particles){let al=clamp(p.life/p.max,0,1);
+    if(p.arc){ctx.strokeStyle=p.col;ctx.globalAlpha=al*.8;ctx.lineWidth=5;ctx.beginPath();
+      ctx.arc(p.x,p.y-22,p.r,p.aim-.8,p.aim+.8);ctx.stroke();ctx.globalAlpha=1}
+    else{ctx.globalAlpha=al;ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,6.283);ctx.fill();ctx.globalAlpha=1}}
+  // 建造预览
+  let bx=mouse.x-w/2+cam.x,by=mouse.y-h/2+cam.y;
+  if(buildMode&&inTerritory(bx,by)){
+    ctx.globalAlpha=.55;let fake={type:buildMode,x:bx,y:by,horiz:true};drawPlayerBuild(ctx,fake);
+    ctx.globalAlpha=1;ctx.strokeStyle=hasCost(BUILDINGS[buildMode].cost)?'#63d69a':'#e8584f';
+    ctx.lineWidth=2;ctx.strokeRect(bx-40,by-40,80,80);
+  }
+  // 昼夜与灯光
+  let night=0;
+  if(clockT>78&&clockT<92)night=(clockT-78)/14*.55;
+  else if(clockT>=92)night=Math.min(.62,.55+(clockT-92)/10*.1);
+  else if(clockT<6)night=.62-(clockT/6)*.62;
+  if(night>0){ctx.fillStyle=`rgba(6,14,30,${night})`;ctx.fillRect(cam.x-w/2,cam.y-h/2,w,h);
+    ctx.globalCompositeOperation='lighter';
+    for(let [lx,ly] of [[-480,-380],[480,-380],[-480,380],[480,380],[-62,-320],[62,-320],[-62,320],[62,320],[-340,150],[340,150],[-310,-100],[310,-280]]){
+      let lg=ctx.createRadialGradient(lx,ly-60,5,lx,ly-60,150);
+      lg.addColorStop(0,`rgba(255,190,90,${night*.5})`);lg.addColorStop(1,'rgba(255,190,90,0)');
+      ctx.fillStyle=lg;ctx.beginPath();ctx.arc(lx,ly-60,150,0,6.283);ctx.fill();
+    }
+    ctx.globalCompositeOperation='source-over';
+  }
+  // 飘字
+  for(let f of floaters){ctx.globalAlpha=clamp(f.t,0,1);ctx.font='bold 12px sans-serif';ctx.textAlign='center';
+    ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillText(f.txt,f.x+1,f.y+1);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,f.y);ctx.globalAlpha=1}
+  ctx.restore();
+  drawMinimap();
+}
+function drawNPC(g,n){
+  let opt={trader:{cloth:'#8a6a3c',hair:'#3b2e22',helm:'#c9a24b',weapon:null},
+    forester:{cloth:'#3e6e4a',hair:'#5a3b28',helm:null,weapon:'wood_axe'},
+    defender:{cloth:'#365270',hair:'#2c2c2c',helm:'#9aa7b4',armor:'iron_armor',weapon:'iron_sword'},
+    smith:{cloth:'#6b4234',hair:'#2b2522',helm:'#5a4638',weapon:'iron_axe'},
+    surveyor:{cloth:'#564a7a',hair:'#2f2638',helm:null,weapon:null}}[n.id];
+  drawHuman(g,{x:n.x,y:n.y,walk:0,dir:Math.PI/2,aim:Math.PI/2},
+    {...opt,label:n.n.split(' · ')[1],hpbar:false});
+  // 头上有交互标记
+  g.fillStyle=n.col;g.shadowColor=n.col;g.shadowBlur=8;
+  g.beginPath();g.arc(n.x,n.y-66+Math.sin(T*3)*2,3.5,0,6.283);g.fill();g.shadowBlur=0;
+}
+function drawTroop(g,s){
+  let t=TROOPS[s.type];
+  drawHuman(g,s,{cloth:t.col,helm:s.type==='guard'?'#c2d0dc':s.type==='gunner'?'#4c5c6c':null,
+    armor:s.type==='guard'?'steel_armor':s.type==='militia'?'leather_armor':null,
+    weapon:s.type==='archer'?'wood_axe':s.type==='gunner'?'rifle':s.type==='guard'?'steel_sword':'iron_sword',
+    aim:s.dir,hpbar:true,hp:s.hp,maxhp:s.maxhp});
+}
+function drawMinimap(){
+  let R=1400,sx=mm.width/(R*2),sy=mm.height/(R*2);
+  let mx=x=>(x-(P.x-R))*sx,my=y=>(y-(P.y-R))*sy;
+  mctx.fillStyle='#111719';mctx.fillRect(0,0,mm.width,mm.height);
+  let pcx=Math.floor(P.x/CHUNK),pcy=Math.floor(P.y/CHUNK);
+  mctx.strokeStyle='rgba(255,255,255,.035)';mctx.lineWidth=1;
+  for(let cx=pcx-4;cx<=pcx+4;cx++){let x=mx(cx*CHUNK);mctx.beginPath();mctx.moveTo(x,0);mctx.lineTo(x,mm.height);mctx.stroke()}
+  for(let cy=pcy-4;cy<=pcy+4;cy++){let y=my(cy*CHUNK);mctx.beginPath();mctx.moveTo(0,y);mctx.lineTo(mm.width,y);mctx.stroke()}
+  mctx.fillStyle='#2c3230';mctx.fillRect(mx(-CITY.w/2),my(-CITY.h/2),CITY.w*sx,CITY.h*sy);
+  mctx.strokeStyle='#e0a94e';mctx.lineWidth=1;mctx.strokeRect(mx(-CITY.w/2),my(-CITY.h/2),CITY.w*sx,CITY.h*sy);
+  mctx.fillStyle='rgba(94,203,138,.45)';mctx.fillRect(mx(140),my(-310),300*sx,290*sy);
+  mctx.strokeStyle=P.territory?'#5aa9e6':'rgba(90,169,230,.4)';mctx.strokeRect(mx(TERR.x),my(TERR.y),TERR.w*sx,TERR.h*sy);
+  for(let o of world.ores){if(o.amount<=0||!inView(o.x,o.y,R))continue;mctx.fillStyle=ORES.find(k=>k.res===o.type).col;mctx.fillRect(mx(o.x)-1,my(o.y)-1,2,2)}
+  for(let r of world.ruins){if(!inView(r.x,r.y,R))continue;mctx.fillStyle=RUIN_TYPES[r.type].col;
+    mctx.fillRect(mx(r.x)-3,my(r.y)-3,6,6);mctx.strokeStyle='#fff';mctx.lineWidth=.5;mctx.strokeRect(mx(r.x)-3,my(r.y)-3,6,6)}
+  for(let b of world.builds){mctx.fillStyle='#5aa9e6';mctx.fillRect(mx(b.x)-1.5,my(b.y)-1.5,3,3)}
+  for(let z of world.zombies){if(!inView(z.x,z.y,R))continue;mctx.fillStyle=z.lv===5?'#ff3b5c':'#e8584f';mctx.fillRect(mx(z.x)-1,my(z.y)-1,2,2)}
+  for(let n of NPCS){mctx.fillStyle='#f2c14e';mctx.fillRect(mx(n.x)-1.5,my(n.y)-1.5,3,3)}
+  for(let s of world.troops){mctx.fillStyle='#9dd8ff';mctx.fillRect(mx(s.x)-1,my(s.y)-1,2,2)}
+  mctx.strokeStyle='#fff';mctx.lineWidth=1.5;mctx.beginPath();
+  mctx.moveTo(mm.width/2-6,mm.height/2);mctx.lineTo(mm.width/2+6,mm.height/2);
+  mctx.moveTo(mm.width/2,mm.height/2-6);mctx.lineTo(mm.width/2,mm.height/2+6);mctx.stroke();
+  mctx.fillStyle='rgba(255,255,255,.65)';mctx.font='9px monospace';mctx.textAlign='left';
+  mctx.fillText('区块 '+pcx+','+pcy,4,10);
+}
+// ===================== 输入与交互 =====================
+window.addEventListener('keydown',e=>{
+  if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){
+    if(e.key==='Escape')closeModal();
+    return;
+  }
+  let k=e.key.toLowerCase();keys[k]=true;
+  if(k==='escape'){if(buildMode){buildMode=null;toast('已取消建造','')}else closeModal();return}
+  if(!gameOn)return;
+  if(k>='1'&&k<='6')selectSlot(+k-1);
+  if(k==='e')interact();
+  if(k==='c')openModal('craft');
+  if(k==='b')openModal('trade');
+  if(k==='g')openModal('tree');
+  if(k==='t')openModal('territory');
+  if(k==='v')openModal('defense');
+  if(k==='i')openModal('bag');
+  if(k==='r')reload();
+  if(k===' '){e.preventDefault();dash()}
+});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+canvas.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+canvas.addEventListener('mousedown',e=>{
+  if(!gameOn||touchMode)return;
+  if(e.button===2){buildMode=null;return}
+  mouse.x=e.clientX;mouse.y=e.clientY;
+  let wx=e.clientX-canvas.width/2+cam.x,wy=e.clientY-canvas.height/2+cam.y;
+  if(buildMode){placeBuild(wx,wy);return}
+  mouse.down=true;
+});
+window.addEventListener('mouseup',()=>mouse.down=false);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+// 触屏点击场景：放置建筑 / 点选 NPC
+canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||!gameOn||modal)return;
+  e.preventDefault();
+  let wx=e.clientX-canvas.width/2+cam.x,wy=e.clientY-canvas.height/2+cam.y;
+  if(buildMode){placeBuild(wx,wy);return}
+  for(let n of NPCS){
+    let sx=n.x-cam.x+canvas.width/2,sy=n.y-cam.y+canvas.height/2;
+    if(dist(e.clientX,e.clientY,sx,sy-24)<56){interact();return}
+  }
+});
+function bindJoy(id,onMove,onEnd){
+  let el=document.getElementById(id),knob=el.querySelector('.knob'),pid=null;
+  function upd(e){
+    let r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.36,d=Math.hypot(dx,dy);
+    if(d>max){dx=dx/d*max;dy=dy/d*max}
+    knob.style.transform=`translate(${dx}px,${dy}px)`;
+    onMove(dx/max,dy/max,d/max);
+  }
+  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();
+    pid=e.pointerId;try{el.setPointerCapture(pid)}catch(_){}upd(e)});
+  el.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;e.preventDefault();upd(e)});
+  let end=e=>{if(e.pointerId!==pid)return;pid=null;knob.style.transform='translate(0,0)';onEnd()};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+}
+bindJoy('joyL',(x,y)=>{touchMove={x,y}},()=>{touchMove={x:0,y:0}});
+bindJoy('joyR',(x,y,mag)=>{touchAttack=true;touchAim=mag>.22?Math.atan2(y,x):null},()=>{touchAttack=false;touchAim=null});
+function toggleTouchMode(){setTouchMode(!touchMode)}
+function setTouchMode(on){
+  touchMode=on;document.body.classList.toggle('touch',on);
+  document.getElementById('touchToggle').textContent=on?'⌨ 键鼠模式':'📱 触控模式';
+  if(!on){touchMove={x:0,y:0};touchAim=null;touchAttack=false}
+}
+if('ontouchstart' in window||navigator.maxTouchPoints>0)setTouchMode(true);
+function nearestRuin(){
+  let best=null,bd=150;
+  for(let r of world.ruins){
+    let d=dist(P.x,P.y,r.x,r.y);
+    for(let s of r.spots)d=Math.min(d,dist(P.x,P.y,s.x,s.y));
+    if(d<bd){bd=d;best=r}
+  }
+  return best;
+}
+function interact(){
+  let g=nearestGate();
+  if(g){openGate(g);return}
+  let r=nearestRuin();
+  if(r){activeRuin=r;openModal('ruin');return}
+  let best=null,bd=78;
+  for(let n of NPCS){let d=dist(P.x,P.y,n.x,n.y);if(d<bd){bd=d;best=n}}
+  if(!best){toast('附近没有可交互的目标','bad');return}
+  let map={trader:'trade',forester:'tree',defender:'defense',smith:'craft',surveyor:'territory'};
+  openModal(map[best.id]);
+}
+function updatePrompt(){
+  let el=document.getElementById('prompt'),ib=document.getElementById('tbInteract');
+  let g=nearestGate(),r=g?null:nearestRuin(),best=null,bd=78;
+  if(!g&&!r)for(let n of NPCS){let d=dist(P.x,P.y,n.x,n.y);if(d<bd){bd=d;best=n}}
+  if(g){el.style.display='block';ib.style.display='block';
+    el.textContent=(touchMode?'点击【交互】':'[E]')+' 开启'+(g==='south'?'南':'北')+'城门'+(gateT[g]>0?'（已开启）':' · 或朝城门方向移动')}
+  else if(r){el.style.display='block';ib.style.display='block';
+    el.textContent=(touchMode?'点击【交互】':'[E]')+' 搜刮【'+r.name+'】'}
+  else if(best){el.style.display='block';ib.style.display='block';
+    el.textContent=(touchMode?'点击【交互】与 ':'[E] 与 ')+best.n+' 对话 · '+best.tip}
+  else if(buildMode){el.style.display='block';ib.style.display='none';
+    el.textContent='点击蓝色领地空地放置【'+BUILDINGS[buildMode].n+'】 · '+(touchMode?'点此取消':'右键取消')}
+  else{el.style.display='none';ib.style.display='none'}
+  document.getElementById('posTxt').textContent=Math.round(P.x)+','+Math.round(P.y);
+}
+function lootSpot(rid,si){
+  let r=world.ruins.find(x=>x.id===rid);if(!r||r.looted[si])return;
+  let t=RUIN_TYPES[r.type],k=t.pool[Math.floor(Math.random()*t.pool.length)],amt=ri(t.cnt[0],t.cnt[1]);
+  r.looted[si]=true;
+  if(k==='silver')addSilver(amt);else if(RES[k])giveRes(k,amt);else if(ITEMS[k])addItem(k,1);
+  let sil=ri(t.silver[0],t.silver[1]);addSilver(sil);
+  let name=k==='silver'?sil+' 银':RES[k]?RES[k].n+' ×'+amt:ITEMS[k]?ITEMS[k].n+' ×1':'';
+  if(Math.random()<.55){
+    let n=ri(1,3);
+    for(let i=0;i<n;i++){let a=rnd(0,6.283),dd=rnd(180,300);
+      spawnZombie(r.x+Math.cos(a)*dd,r.y+Math.sin(a)*dd,clamp(t.lv+ri(-1,1),1,5))}
+    toast('搜刮声惊动了附近的丧尸！','bad');
+  }
+  toast('搜刮【'+r.spots[si].label+'】：'+name+' +'+sil+' 银','good');
+  updateUI();renderModal();
+}
+function startGame(){
+  let acc=currentAccount();
+  if(acc&&readSlot(0)){
+    if(applySave(readSlot(0))){toast('欢迎回来，'+sessionEmail()+' · 已恢复自动存档','good');return}
+  }
+  if(!acc){let g=lsGet(GUEST_KEY);if(g&&applySave(g)){toast('已恢复上次访客进度','good');return}}
+  initGame();gameOn=true;cam.x=P.x;cam.y=P.y;
+  document.getElementById('intro').style.display='none';updateUI();
+  toast(touchMode?'平板触控已启用：左摇杆移动，右摇杆瞄准攻击':'欢迎来到主城！按 E 与 NPC 交互，按 C 合成，按 B 交易','gold');
+  setTimeout(()=>toast('提示：走向南北城门并朝外移动（或按 E）开门出城；荒原无限延伸，留意各处可搜刮遗址',''),1600);
+}
+let last=performance.now();
+function loop(now){
+  let dt=Math.min(.05,(now-last)/1000);last=now;
+  if(gameOn){update(dt);updatePrompt()}
+  render();requestAnimationFrame(loop);
+}
+initGame();initAccountSystem();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
