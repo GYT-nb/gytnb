@@ -111,6 +111,18 @@ button.buy:hover{background:linear-gradient(180deg,#347355,#26533d)}
 .tag.g{border-color:#4ea77a;color:#8be8b6}.tag.gold{border-color:#c99a3e;color:#ffe19a}
 .tag.red{border-color:#a94b3e;color:#ffaaa0}.tag.blue{border-color:#4a79a8;color:#9dcbf5}
 .hint{font-size:11px;color:var(--dim);margin-bottom:10px;line-height:1.7}
+.bag-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;max-width:640px;margin:0 auto}
+.bag-cell{position:relative;aspect-ratio:1;background:rgba(10,15,20,.7);border:1px solid var(--line);border-radius:5px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:.12s;padding:2px}
+.bag-cell:hover{border-color:var(--gold);background:rgba(40,50,60,.75)}
+.bag-cell.empty{cursor:default;opacity:.45;background:rgba(8,12,16,.35);border-style:dashed}
+.bag-cell.empty:hover{border-color:var(--line);background:rgba(8,12,16,.35)}
+.bag-cell.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 12px rgba(242,193,78,.25)}
+.bag-cell .bnum{position:absolute;top:2px;left:4px;font-size:9px;color:var(--dim)}
+.bag-cell .bi{font-size:22px;line-height:1.1}
+.bag-cell .bn{font-size:10px;color:var(--txt);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bag-cell .bc{position:absolute;right:4px;bottom:2px;font-size:10px;font-weight:700;color:#ffe2a8}
+@media(max-width:560px){.bag-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.bag-cell .bi{font-size:18px}.bag-cell .bn{font-size:9px}}
 .sec{font-size:12px;font-weight:700;color:var(--gold);margin:12px 0 7px;letter-spacing:1px;border-left:2px solid var(--gold);padding-left:7px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bar{height:8px;background:#172027;border:1px solid #374652;border-radius:3px;overflow:hidden}
@@ -184,8 +196,8 @@ body.touch #touchUI{display:block}
 #tbInteract{display:none;border-color:var(--gold)!important;color:#ffe2a8}
 #touchToggle{position:fixed;top:58px;right:12px;z-index:20;padding:5px 9px;font-size:11px}
 body.touch #bottom{bottom:10px;left:0;right:0;transform:none;justify-content:center}
-body.touch #actions{position:fixed;top:58px;left:50%;transform:translateX(-50%);flex-direction:row;gap:6px}
-body.touch #actions button{min-width:auto;padding:8px 13px;font-size:12px;border-radius:6px}
+body.touch #actions{position:fixed;top:58px;left:50%;transform:translateX(-50%);flex-direction:row;gap:6px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px)}
+body.touch #actions button{min-width:auto;padding:8px 11px;font-size:12px;border-radius:6px}
 body.touch #actions button span{display:none}
 body.touch #hotbar{gap:6px;padding:7px}
 body.touch .slot{width:60px;height:60px}
@@ -249,6 +261,7 @@ body.touch .slot-card .sc-b button{padding:9px 12px;font-size:12px}
 </div>
 <div id="bottom" class="ui">
   <div id="actions">
+    <button onclick="openModal('bag')">背包 <span>I</span></button>
     <button onclick="openModal('craft')">合成 <span>C</span></button>
     <button onclick="openModal('trade')">交易 <span>B</span></button>
     <button onclick="openModal('tree')">树场 <span>G</span></button>
@@ -279,7 +292,7 @@ body.touch .slot-card .sc-b button{padding:9px 12px;font-size:12px}
     <div><b>平板触控</b> 左摇杆移动 · 右摇杆瞄准并攻击</div><div><b>点按快捷栏</b> 切换武器</div>
     <div><b>交互 / 治疗 / 闪避</b> 右下触控键</div><div><b>WASD</b> 移动 · <b>左键</b> 攻击</div>
     <div><b>1~6</b> 快捷栏</div><div><b>E</b> 交互 · <b>R</b> 换弹 · <b>空格</b> 闪避</div>
-    <div><b>C</b> 合成</div><div><b>B</b> 交易</div><div><b>G</b> 树场</div><div><b>T</b> 领地</div><div><b>V</b> 防务</div>
+    <div><b>I</b> 背包（30格）</div><div><b>C</b> 合成</div><div><b>B</b> 交易</div><div><b>G</b> 树场</div><div><b>T</b> 领地</div><div><b>V</b> 防务</div>
   </div>
   <div id="authBox" class="authbox"></div>
   <div class="row" style="justify-content:center">
@@ -485,7 +498,8 @@ function applySave(s){
   Object.assign(P,s.P);
   let defaults={iron:0,copper:0,silicon:0,diamond:0,gold:0,silver:120,wood:6,stone:0,food:8,herb:2,leather:0,powder:0,steel:0,ammo:0};
   P.res=Object.assign(defaults,s.P.res||{});
-  P.inv=s.P.inv||{};P.hotbar=Array.isArray(s.P.hotbar)&&s.P.hotbar.length===6?s.P.hotbar:['wood_sword','wood_axe','copper_pick','bandage',null,null];
+  P.inv=s.P.inv||{};P.bagMax=Number(s.P.bagMax)>0?Number(s.P.bagMax):30;
+  P.hotbar=Array.isArray(s.P.hotbar)&&s.P.hotbar.length===6?s.P.hotbar:['wood_sword','wood_axe','copper_pick','bandage',null,null];
   P.hp=clamp(Number(s.P.hp)||100,1,P.maxhp||100);
   for(let k of ['ores','zombies','troops','guards','builds','trees','debris'])
     if(Array.isArray(s.world[k]))world[k]=JSON.parse(JSON.stringify(s.world[k]));
@@ -605,7 +619,7 @@ function initGame(){
   clockT=20;
   P={x:0,y:120,hp:100,maxhp:100,armor:null,slot:0,hotbar:['wood_sword','wood_axe','copper_pick','bandage',null,null],
      res:{iron:0,copper:0,silicon:0,diamond:0,gold:0,silver:120,wood:6,stone:0,food:8,herb:2,leather:0,powder:0,steel:0,ammo:0},
-     inv:{wood_sword:1,wood_axe:1,copper_pick:1,bandage:3},
+     inv:{wood_sword:1,wood_axe:1,copper_pick:1,bandage:3},bagMax:30,
      attackCd:0,dashCd:0,dashT:0,dir:0,walk:0,hurtT:0,aim:-Math.PI/2,
      territory:false,guardCount:0,quest:0,questKills:0,questGoal:12,bountyTier:0,wallHP:1000,kills:0};
   world={ores:[],zombies:[],troops:[],guards:[],builds:[],trees:[],debris:[],cityProps:[],saplings:0,treeLv:1,treeFunds:0};
@@ -980,13 +994,19 @@ function nearestOre(x,y,range=90){let best=null,bd=range;
 function nearestTree(x,y,range=60){let best=null,bd=range;
   for(let t of world.trees){if(t.stage<=0)continue;let d=dist(x,y,t.x,t.y);if(d<bd){bd=d;best=t}}
   return best}
+const BAG_DEFAULT_SLOTS=30;
+function bagMax(){return Math.max(1,Number(P&&P.bagMax)||BAG_DEFAULT_SLOTS)}
+function bagUsed(){return Object.entries(P.inv).filter(([k,v])=>v>0&&ITEMS[k]).length}
+function canAddItem(id){return !!ITEMS[id]&&((P.inv[id]||0)>0||bagUsed()<bagMax())}
 function addItem(id,cnt=1){
+  if(!canAddItem(id)){toast('背包已满（'+bagUsed()+'/'+bagMax()+' 格）','bad');return false}
   P.inv[id]=(P.inv[id]||0)+cnt;
   let it=ITEMS[id];
   if(it&&it.t!=='use'&&it.t!=='armor'&&!P.hotbar.includes(id)){
     let s=P.hotbar.indexOf(null);if(s>=0)P.hotbar[s]=id;
   }
   updateUI();
+  return true;
 }
 function removeItem(id,cnt=1){P.inv[id]=Math.max(0,(P.inv[id]||0)-cnt);if(P.inv[id]<=0){delete P.inv[id];
   for(let i=0;i<P.hotbar.length;i++)if(P.hotbar[i]===id)P.hotbar[i]=null;
@@ -1403,15 +1423,21 @@ function renderModal(){
         <div class="cd">生命 ${z.hp} · 移速 ${z.spd} · 伤害 ${z.dmg} · 护甲 ${Math.round(z.armor*100)}% · 掉落 ${z.drop.map(d=>RES[d].n).join('、')} 与 ${z.silver[0]}~${z.silver[1]} 银</div></div>`).join('')+`</div>`;
   }else if(modal==='bag'){
     title.textContent='🎒 背包与装备';
-    let entries=Object.entries(P.inv).filter(([k,v])=>v>0);
-    body.innerHTML=`<div class="hint">点击武器/工具装备到选中快捷栏，点击护甲穿戴，点击药品直接使用。快捷栏当前选中第 ${P.slot+1} 格。</div>
-      <div class="grid">`+entries.map(([k,v])=>{
-        let it=ITEMS[k];if(!it)return '';
-        return `<div class="card"><div class="cn">${it.g} ${it.n} <span class="tag">×${v}</span></div>
-          <div class="cd">${it.desc+(it.dmg?' · 伤害 '+it.dmg:'')+(it.pow?' · 采集力 '+it.pow:'')+(it.def?' · 减伤'+Math.round(it.def*100)+'%':'')}</div>
-          <div class="cf"><span class="tag">${it.t==='use'?'消耗品':it.t==='armor'?'护甲':it.t==='gun'?'枪械':it.t==='pick'?'镐':it.t==='axe'?'斧':'武器'}</span>
-          <button onclick="equipFromBag('${k}')">${it.t==='use'?'使用':it.t==='armor'?'穿戴':'装备'}</button></div></div>`
-      }).join('')+`</div>`;
+    let entries=Object.entries(P.inv).filter(([k,v])=>v>0&&ITEMS[k]);
+    let max=bagMax();
+    let cells='';
+    for(let i=0;i<max;i++){
+      let e=entries[i];
+      if(!e){cells+=`<div class="bag-cell empty"><span class="bnum">${i+1}</span></div>`;continue}
+      let k=e[0],v=e[1],it=ITEMS[k];
+      let desc=it.desc+(it.dmg?' · 伤害 '+it.dmg:'')+(it.pow?' · 采集力 '+it.pow:'')+(it.def?' · 减伤'+Math.round(it.def*100)+'%':'');
+      let on=(P.armor===k||P.hotbar[P.slot]===k)?' on':'';
+      cells+=`<div class="bag-cell${on}" title="${desc}（点击${it.t==='use'?'使用':it.t==='armor'?'穿戴':'装备'}）" onclick="equipFromBag('${k}')">
+        <span class="bnum">${i+1}</span><div class="bi">${it.g}</div><div class="bn">${it.n}</div><span class="bc">×${v}</span></div>`;
+    }
+    body.innerHTML=`<div class="hint">背包容量 <b>${entries.length} / ${max} 格</b>（默认 30 格）。点击武器/工具装备到选中快捷栏，点击护甲穿戴，点击药品直接使用。快捷栏当前选中第 ${P.slot+1} 格。</div>
+      <div class="bag-grid">${cells}</div>
+      <div class="hint" style="margin:10px 0 0;text-align:center">当前装备：<b style="color:var(--gold)">${P.hotbar[P.slot]?ITEMS[P.hotbar[P.slot]].n:'空手'}</b> · 护甲：<b>${P.armor?ITEMS[P.armor].n:'无'}</b></div>`;
   }else if(modal==='save'){
     title.textContent='💾 邮箱账号 · 存档进度';
     let acc=currentAccount();
@@ -1440,14 +1466,15 @@ function renderModal(){
 }
 function equipFromBag(id){
   let it=ITEMS[id];
-  if(it.t==='use'){let s=P.hotbar.indexOf(id);useItem(s>=0?s:P.slot);return}
-  if(it.t==='armor'){P.armor=id;toast('已穿戴 '+it.n,'good');updateUI();return}
+  if(!it)return;
+  if(it.t==='use'){let s=P.hotbar.indexOf(id);useItem(s>=0?s:P.slot);if(modal==='bag')renderModal();return}
+  if(it.t==='armor'){P.armor=id;toast('已穿戴 '+it.n,'good');updateUI();if(modal==='bag')renderModal();return}
   let s=P.hotbar.indexOf(id);
   if(s>=0){P.slot=s}else{
     let empty=P.hotbar.indexOf(null);
     if(empty>=0)P.hotbar[empty]=id;else P.hotbar[P.slot]=id;
   }
-  toast('已装备 '+it.n,'good');updateUI();
+  toast('已装备 '+it.n,'good');updateUI();if(modal==='bag')renderModal();
 }
 function buyRes(k){
   let price=k==='gold'?100:tradePrice(k,true);
@@ -1461,6 +1488,7 @@ function sellRes(k){
 }
 function craft(id){
   let r=RECIPES.find(x=>x.id===id);if(!r||!hasCost(r.cost)){toast('材料不足','bad');return}
+  if(!RES[r.out]&&!canAddItem(r.out)){toast('背包已满（'+bagUsed()+'/'+bagMax()+' 格），无法放入 '+ITEMS[r.out].n,'bad');return}
   takeCost(r.cost);
   if(RES[r.out])giveRes(r.out,r.cnt);else addItem(r.out,r.cnt);
   toast('合成成功：'+(RES[r.out]?RES[r.out].n:ITEMS[r.out].n)+' ×'+r.cnt,'good');updateUI();renderModal();
