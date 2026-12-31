@@ -17656,7 +17656,7 @@ defineFx('uk_115', {
   play: function play(a) {
     var guard = 0;
     while (guard++ < 8) {
-      if (a.support().length >= (RULES.SUPPORT_SLOTS || 4)) break;
+      if (a.support().length >= (RULES.SUPPORT_SLOTS || 5)) break;
       if (!a.summon('剑鱼 Mk I', {
         line: 'support'
       })) break;
@@ -37166,7 +37166,7 @@ var RULES = {
   HQ_HP: 20,
   DECK_SIZE: 40,
   HAND_MAX: 9,
-  SUPPORT_SLOTS: 4,
+  SUPPORT_SLOTS: 5,
   FRONT_SLOTS: 5,
   SLOT_MAX: 12,
   SLOT_HARD_MAX: 24,
@@ -41989,7 +41989,7 @@ function playBlockReason(s, cid, hi) {
   if (G.kredit[s] < cardCost(s, cid, hi)) return '指挥点不足（需要 ' + cardCost(s, cid, hi) + 'K）';
   if (c.type === 'unit') {
     if (fxLocked(s, 'deploy')) return '本回合无法部署单位';
-    if (!G.board || !G.board[s] || firstEmpty(s, 'support') < 0) return '支援阵线已满（4 个单位）';
+    if (!G.board || !G.board[s] || firstEmpty(s, 'support') < 0) return '支援阵线已满（' + RULES.SUPPORT_SLOTS + ' 个单位）';
     try {
       var dfx = CARD_FX[cid];
       if (dfx && typeof dfx.canDeploy === 'function' && dfx.canDeploy(mkApi(s, {
@@ -42011,32 +42011,19 @@ function deploySupportInsert(cid, hi, atIdx, after) {
   if (atIdx === undefined || atIdx === null) return false;
   var arr = G.board.p.support;
   if (!arr[atIdx]) return false;
-  var left = atIdx < HQ_SLOT;
-  var from = left ? 0 : HQ_SLOT,
-    to = left ? HQ_SLOT : arr.length;
   var units = [];
-  for (var _k14 = from; _k14 < to; _k14++) if (arr[_k14]) units.push(arr[_k14]);
+  for (var _k14 = 0; _k14 < arr.length; _k14++) if (arr[_k14]) units.push(arr[_k14]);
   var i = units.indexOf(arr[atIdx]);
   if (i < 0) return false;
-  if (units.length >= to - from) {
-    toast('这一侧支援阵线已满，无法再插入单位');
+  if (units.length >= arr.length) {
+    toast('支援阵线已满（' + RULES.SUPPORT_SLOTS + ' 个单位），无法再插入单位');
     return false;
   }
   units.splice(i + (after ? 1 : 0), 0, null);
-  for (var _k15 = from; _k15 < to; _k15++) arr[_k15] = null;
+  for (var _k15 = 0; _k15 < arr.length; _k15++) arr[_k15] = null;
   var hole = -1;
-  if (left) {
-    var slot = to - 1;
-    for (var j = units.length - 1; j >= 0; j--) {
-      if (units[j] === null) hole = slot;else arr[slot] = units[j];
-      slot--;
-    }
-  } else {
-    var _slot = from;
-    for (var _j3 = 0; _j3 < units.length; _j3++) {
-      if (units[_j3] === null) hole = _slot;else arr[_slot] = units[_j3];
-      _slot++;
-    }
+  for (var _j3 = 0; _j3 < units.length && _j3 < arr.length; _j3++) {
+    if (units[_j3] === null) hole = _j3;else arr[_j3] = units[_j3];
   }
   if (hole < 0) return false;
   return deployUnit('p', cid, 'support', hole, hi);
@@ -42076,28 +42063,19 @@ function summonSupportInsert(u, atIdx, after) {
   if (atIdx === undefined || atIdx === null) return false;
   var arr = G.board.p.support;
   if (!arr[atIdx] || arr[atIdx] === u) return false;
-  var left = atIdx < HQ_SLOT;
-  var from = left ? 0 : HQ_SLOT,
-    to = left ? HQ_SLOT : arr.length;
   var others = [];
-  for (var _k16 = from; _k16 < to; _k16++) if (arr[_k16] && arr[_k16] !== u) others.push(arr[_k16]);
+  for (var _k16 = 0; _k16 < arr.length; _k16++) if (arr[_k16] && arr[_k16] !== u) others.push(arr[_k16]);
   var i = others.indexOf(arr[atIdx]);
   if (i < 0) return false;
-  if (others.length + 1 > to - from) {
-    toast('这一侧支援阵线已满，无法再插入单位', 1800);
+  if (others.length + 1 > arr.length) {
+    toast('支援阵线已满（' + RULES.SUPPORT_SLOTS + ' 个单位），无法再插入单位', 1800);
     return false;
   }
   var oldAt = arr.indexOf(u);
   if (oldAt >= 0) arr[oldAt] = null;
   others.splice(i + (after ? 1 : 0), 0, u);
-  for (var _k17 = from; _k17 < to; _k17++) arr[_k17] = null;
-  if (left) {
-    var slot = to - 1;
-    for (var j = others.length - 1; j >= 0; j--) arr[slot--] = others[j];
-  } else {
-    var _slot2 = from;
-    for (var _j4 = 0; _j4 < others.length; _j4++) arr[_slot2++] = others[_j4];
-  }
+  for (var _k17 = 0; _k17 < arr.length; _k17++) arr[_k17] = null;
+  for (var _j4 = 0; _j4 < others.length && _j4 < arr.length; _j4++) arr[_j4] = others[_j4];
   try {
     compactLine('p', 'support');
   } catch (e) {}
@@ -42198,7 +42176,7 @@ function deployUnit(s, cid, line, idx, hi) {
     return false;
   }
   if (line === 'support' && firstEmpty(s, 'support') < 0 && idx === undefined) {
-    toast('支援阵线已满（4 个单位）');
+    toast('支援阵线已满（' + RULES.SUPPORT_SLOTS + ' 个单位）');
     return false;
   }
   if (line === 'front' && frontCount(opp(s)) > 0) {
@@ -44248,7 +44226,7 @@ function dealDamage(by, t, amount, source, kind) {
 }
 var POS_LAST = new Map();
 function slotNum(line, i) {
-  return line === 'support' && i >= HQ_SLOT ? i : i + 1;
+  return line === 'support' ? (i < HQ_SLOT ? i + 1 : i + 2) : i + 1;
 }
 function slotLabel(line, i) {
   return (line === 'front' ? '前线 ' : '支援线 ') + slotNum(line, i) + ' 号位';
