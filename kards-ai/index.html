@@ -17656,7 +17656,7 @@ defineFx('uk_115', {
   play: function play(a) {
     var guard = 0;
     while (guard++ < 8) {
-      if (a.support().length >= (RULES.SUPPORT_SLOTS || 5)) break;
+      if (a.support().length >= (RULES.SUPPORT_SLOTS || 4)) break;
       if (!a.summon('剑鱼 Mk I', {
         line: 'support'
       })) break;
@@ -37166,7 +37166,7 @@ var RULES = {
   HQ_HP: 20,
   DECK_SIZE: 40,
   HAND_MAX: 9,
-  SUPPORT_SLOTS: 5,
+  SUPPORT_SLOTS: 4,
   FRONT_SLOTS: 5,
   SLOT_MAX: 12,
   SLOT_HARD_MAX: 24,
@@ -41989,7 +41989,7 @@ function playBlockReason(s, cid, hi) {
   if (G.kredit[s] < cardCost(s, cid, hi)) return '指挥点不足（需要 ' + cardCost(s, cid, hi) + 'K）';
   if (c.type === 'unit') {
     if (fxLocked(s, 'deploy')) return '本回合无法部署单位';
-    if (!G.board || !G.board[s] || firstEmpty(s, 'support') < 0) return '支援阵线已满（' + RULES.SUPPORT_SLOTS + ' 个单位）';
+    if (!G.board || !G.board[s] || firstEmpty(s, 'support') < 0) return '支援阵线已满（含总部共 ' + (RULES.SUPPORT_SLOTS + 1) + ' 格）';
     try {
       var dfx = CARD_FX[cid];
       if (dfx && typeof dfx.canDeploy === 'function' && dfx.canDeploy(mkApi(s, {
@@ -42016,7 +42016,7 @@ function deploySupportInsert(cid, hi, atIdx, after) {
   var i = units.indexOf(arr[atIdx]);
   if (i < 0) return false;
   if (units.length >= arr.length) {
-    toast('支援阵线已满（' + RULES.SUPPORT_SLOTS + ' 个单位），无法再插入单位');
+    toast('支援阵线已满（含总部共 ' + (RULES.SUPPORT_SLOTS + 1) + ' 格），无法再插入单位');
     return false;
   }
   units.splice(i + (after ? 1 : 0), 0, null);
@@ -42068,7 +42068,7 @@ function summonSupportInsert(u, atIdx, after) {
   var i = others.indexOf(arr[atIdx]);
   if (i < 0) return false;
   if (others.length + 1 > arr.length) {
-    toast('支援阵线已满（' + RULES.SUPPORT_SLOTS + ' 个单位），无法再插入单位', 1800);
+    toast('支援阵线已满（含总部共 ' + (RULES.SUPPORT_SLOTS + 1) + ' 格），无法再插入单位', 1800);
     return false;
   }
   var oldAt = arr.indexOf(u);
@@ -42176,7 +42176,7 @@ function deployUnit(s, cid, line, idx, hi) {
     return false;
   }
   if (line === 'support' && firstEmpty(s, 'support') < 0 && idx === undefined) {
-    toast('支援阵线已满（' + RULES.SUPPORT_SLOTS + ' 个单位）');
+    toast('支援阵线已满（含总部共 ' + (RULES.SUPPORT_SLOTS + 1) + ' 格）');
     return false;
   }
   if (line === 'front' && frontCount(opp(s)) > 0) {
