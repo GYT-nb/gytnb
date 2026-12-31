@@ -1321,6 +1321,30 @@ input{font-family:inherit}
   background:linear-gradient(180deg,rgba(30,92,96,.9),rgba(12,40,46,.95));color:#d9fbf7;font-size:18px;letter-spacing:4px;
   box-shadow:0 0 22px rgba(79,191,179,.28)}
 .tr-hero:hover .tr-cta{background:linear-gradient(180deg,rgba(40,116,120,.95),rgba(16,52,58,.98));border-color:#7ee0d5}
+/* 开始页 · 人机默认可用卡组面板 */
+.tr-hero .tr-deck{position:absolute;right:26px;top:34px;width:420px;padding:18px 18px 14px;border-radius:10px;
+  border:1px solid #2f6570;background:linear-gradient(160deg,rgba(8,24,32,.94),rgba(5,13,19,.96));
+  box-shadow:0 12px 30px rgba(0,0,0,.62),inset 0 1px 0 rgba(120,220,210,.12);cursor:default;
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:2}
+.tr-deck-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.tr-deck-k{font-size:18px;letter-spacing:2px;color:#e8fbf8;font-weight:600}
+.tr-deck-sub{font-size:11.5px;color:#8fb3b1;line-height:1.5;margin-top:4px}
+.tr-deck-badge{flex:none;font-size:11px;padding:3px 9px;border-radius:12px;border:1px solid #4fbfb3;color:#c9f7f1;background:rgba(20,70,72,.72);white-space:nowrap}
+.tr-deck-sel{width:100%;height:38px;margin-top:12px;padding:0 10px;border-radius:6px;border:1px solid #35636d;
+  background:#0a1a22;color:#dff4f1;font-size:13px;outline:none}
+.tr-deck-cur{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px;border:1px solid #21454e;border-radius:6px;background:rgba(4,12,18,.55)}
+.tr-deck-fl{display:flex;align-items:center;gap:3px;flex:none}
+.tr-deck-meta{flex:1;min-width:0}
+.tr-deck-meta b{display:block;font-size:14px;color:#eaf8f6;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-deck-meta span{display:block;font-size:11px;color:#8ca9a7;margin-top:3px}
+.tr-deck-status{flex:none;font-size:11.5px;max-width:150px;text-align:right;line-height:1.4}
+.tr-deck-btns{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.tr-dbtn{height:34px;padding:0 11px;border-radius:5px;border:1px solid #35636d;background:rgba(15,42,50,.88);
+  color:#c9e8e4;font-size:12px;letter-spacing:1px;cursor:pointer;transition:.14s}
+.tr-dbtn:hover{border-color:#6fd6cc;color:#f0fffd;background:rgba(24,66,72,.95)}
+.tr-dbtn.primary{border-color:#4fbfb3;background:linear-gradient(180deg,rgba(30,92,96,.95),rgba(12,40,46,.98));color:#e4fffb;font-weight:600}
+.tr-dbtn.primary:hover{border-color:#8be7dd;background:linear-gradient(180deg,rgba(40,116,120,.98),rgba(16,52,58,1))}
+.tr-deck-tip{font-size:10.5px;color:#789695;line-height:1.55;margin-top:9px}
 .tr-side{position:absolute;left:1004px;top:64px;width:398px;height:566px;display:flex;flex-direction:column;gap:14px}
 .tr-mod{flex:1;display:flex;align-items:center;gap:14px;padding:0 16px;border:1px solid #24424c;border-radius:8px;
   background:linear-gradient(100deg,rgba(16,36,46,.92),rgba(10,15,20,.94));cursor:pointer;transition:.16s;box-shadow:0 4px 14px rgba(0,0,0,.5)}

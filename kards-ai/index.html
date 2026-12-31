@@ -52297,6 +52297,61 @@ var Shell = {
     if (!body) return;
     if (Shell.page === 'play') body.innerHTML = Shell.pPlay();else if (Shell.page === 'cards') body.innerHTML = Shell.pCards();else if (Shell.page === 'store') body.innerHTML = Shell.pStore();else if (Shell.page === 'profile') body.innerHTML = Shell.pProfile();else if (Shell.page === 'rewards') body.innerHTML = Shell.pRewards();else if (Shell.page === 'ranks') body.innerHTML = Shell.pRanks();else if (Shell.page === 'club') body.innerHTML = Shell.pClub();
   },
+  playDeckLabel: function playDeckLabel(d) {
+    if (!d) return '自定义卡组';
+    if (d.key) return '内置默认卡组';
+    if (/^导入/.test(d.name || '')) return '导入的自定义卡组';
+    return '自定义卡组';
+  },
+  syncPlayDeck: function syncPlayDeck() {
+    if (!SAVE.decks || !SAVE.decks.length) {
+      SAVE.decks = PRESET_DECKS.map(function (d) { return clone(d); });
+      SAVE.activeDeck = 0;
+    }
+    var i = Number(SAVE.activeDeck);
+    if (!isFinite(i) || i < 0 || i >= SAVE.decks.length) i = 0;
+    SAVE.activeDeck = i;
+    Shell.deckIdx = i;
+    return i;
+  },
+  pickPlayDeck: function pickPlayDeck(i) {
+    i = Number(i);
+    if (!SAVE.decks || !SAVE.decks[i]) return;
+    SAVE.activeDeck = i;
+    Shell.deckIdx = i;
+    persist();
+    Shell.render();
+    toast('已选择人机卡组：' + (SAVE.decks[i].name || '未命名卡组'), 1800);
+  },
+  playDeckPanel: function playDeckPanel() {
+    var idx = Shell.syncPlayDeck();
+    var d = SAVE.decks[idx] || {};
+    var info = deckInfo(d);
+    var legal = deckModeLegal(d, Shell.mode);
+    var ok = info.valid && legal.ok;
+    var status = !info.valid ? '⚠ ' + (info.invalid[0] || '卡组不完整') : (legal.ok ? '✓ 可用' : '⚠ ' + legal.why);
+    var opts = SAVE.decks.map(function (dd, i) {
+      var tag = dd.key ? '默认' : (/^导入/.test(dd.name || '') ? '导入' : '自定义');
+      var nm = dd.name || '未命名卡组';
+      var mn = NATIONS[dd.main] ? NATIONS[dd.main].name : '';
+      var ally = dd.ally && dd.ally !== dd.main && NATIONS[dd.ally] ? ' / ' + NATIONS[dd.ally].name : '';
+      return '<option value="' + i + '"' + (i === idx ? ' selected' : '') + '>[' + tag + '] ' + escAttr(nm) + '（' + escAttr(mn + ally) + '）</option>';
+    }).join('');
+    var fl = natEmblemInline(d.main, 22) + (d.ally && d.ally !== d.main ? natEmblemInline(d.ally, 16) : '');
+    var badge = d.key ? '默认卡组' : (/^导入/.test(d.name || '') ? '导入卡组' : '自定义');
+    return '<div class="tr-deck" onclick="event.stopPropagation()">' +
+      '<div class="tr-deck-head"><div><div class="tr-deck-k">人机默认可用卡组</div><div class="tr-deck-sub">原版预设卡组可直接使用，也可导入自己的卡组</div></div><span class="tr-deck-badge">' + badge + '</span></div>' +
+      '<select class="tr-deck-sel" onchange="Shell.pickPlayDeck(+this.value)">' + opts + '</select>' +
+      '<div class="tr-deck-cur"><div class="tr-deck-fl">' + fl + '</div><div class="tr-deck-meta"><b>' + escAttr(d.name || '未命名卡组') + '</b><span>' + Shell.playDeckLabel(d) + ' · ' + info.count + ' / ' + RULES.DECK_SIZE + ' 张</span></div><div class="tr-deck-status" style="color:' + (ok ? '#7fe0c9' : '#ffb27a') + '">' + escAttr(status) + '</div></div>' +
+      '<div class="tr-deck-btns">' +
+        '<button class="tr-dbtn primary" onclick="Shell.startGame()">▶ 用此卡组开练</button>' +
+        '<button class="tr-dbtn" onclick="UI.officialImportDialog(true)">导入卡组</button>' +
+        '<button class="tr-dbtn" onclick="UI.presetDecks()">内置卡组</button>' +
+        '<button class="tr-dbtn" onclick="UI.deckEditor(' + idx + ')">编辑</button>' +
+      '</div>' +
+      '<div class="tr-deck-tip">支持粘贴以 %% 开头的 KARDS 卡组代码导入；导入后自动回到开始界面并选中，可直接用于人机对练。</div>' +
+    '</div>';
+  },
   pPlay: function pPlay() {
     var w = SAVE.wins % 5,
       pct = Math.round(w / 5 * 100);
@@ -52304,7 +52359,7 @@ var Shell = {
     var ch = aiCheatOn(),
       mc = !!SAVE.aiMcts;
     var lastRv = typeof AIREV !== 'undefined' && AIREV.last ? AIREV.last : null;
-    return "<div class=\"tr-hero\" onclick=\"Shell.startGame()\">\n      <div class=\"tr-art\">".concat(trainHeroArt(), "</div>\n      <div class=\"tr-info\">\n        <div class=\"tr-kicker\">AI TRAINING GROUND // 训练控制台</div>\n        <h3>人机对练沙盒</h3>\n        <div class=\"tr-sub\">与本地 AI 指挥官对练：对局结束后可自愿评价 AI——给 AI 打分、指出疑似错误决策与巧妙决策；首次打分有训练币奖励，评价可一键回传。</div>\n        <div class=\"tr-chips\">\n          <span class=\"tr-chip\">当前难度：").concat(lv.label, "</span>\n          <span class=\"tr-chip ").concat(ch ? 'on' : 'warn', "\">AI 作弊（难度加成）：").concat(ch ? '开' : '关', "</span>\n          <span class=\"tr-chip ").concat(mc ? 'on' : 'warn', "\">MCTS 作弊（透明信息）：").concat(mc ? '开' : '关', "</span>\n          ").concat(lastRv && lastRv.score > 0 ? "<span class=\"tr-chip\">上次我给 AI 的评价：".concat(lastRv.score, " / 10</span>") : '', "\n        </div>\n        <div class=\"tr-cta\">▶ 开 始 AI 对 练</div>\n      </div>\n    </div>\n    <div class=\"tr-side\">\n      <div class=\"tr-mod\" onclick=\"UI.draft()\"><div class=\"tr-mi\">").concat(psArt('arena'), "</div><div class=\"tr-mt\"><b>算法竞技场</b><span>轮抽构筑 · 策略泛化测试</span></div><div class=\"tr-go\">›</div></div>\n      <div class=\"tr-mod\" onclick=\"UI.openPacks()\"><div class=\"tr-mi\">").concat(psArt('pack'), "</div><div class=\"tr-mt\"><b>样本抽样</b><span>随机抽取 5 张训练样本</span></div><div class=\"tr-go\">›</div></div>\n      <div class=\"tr-mod\" onclick=\"UI.storeItem('blind')\"><div class=\"tr-mi\">").concat(psArt('blind'), "</div><div class=\"tr-mt\"><b>随机样本补给</b><span>150 训练币 · 必含限定或以上样本</span></div><div class=\"tr-go\">›</div></div>\n    </div>\n    <div class=\"tr-prog\">\n      <div class=\"tr-prog-l\">训练进度</div>\n      <div class=\"tr-prog-mid\">\n        <div class=\"tr-pbar\"><i style=\"width:").concat(pct, "%\"></i></div>\n        <div class=\"tr-pnum\">").concat(w, " / 5 场胜利 · 每 5 胜解锁一次训练奖励</div>\n      </div>\n      <div class=\"tr-ptrack\"></div>\n      <div class=\"tr-pitems\">\n        <div class=\"tr-pitem\" onclick=\"Shell.go('store')\"><span class=\"ic\">▤</span>训练数据集</div>\n        <div class=\"tr-pitem\" onclick=\"Shell.go('rewards')\"><span class=\"ic\">★</span>20 训练币</div>\n        <div class=\"tr-pitem\" onclick=\"Shell.go('rewards')\"><span class=\"ic\">◆</span>万能样本</div>\n        <div class=\"tr-pitem\" onclick=\"Shell.go('ranks')\"><span class=\"ic\">✚</span>段位奖励</div>\n      </div>\n    </div>");
+    return "<div class=\"tr-hero\" onclick=\"Shell.startGame()\">\n      <div class=\"tr-art\">".concat(trainHeroArt(), "</div>\n      ").concat(Shell.playDeckPanel(), "\n      <div class=\"tr-info\">\n        <div class=\"tr-kicker\">AI TRAINING GROUND // 训练控制台</div>\n        <h3>人机对练沙盒</h3>\n        <div class=\"tr-sub\">与本地 AI 指挥官对练：对局结束后可自愿评价 AI——给 AI 打分、指出疑似错误决策与巧妙决策；首次打分有训练币奖励，评价可一键回传。</div>\n        <div class=\"tr-chips\">\n          <span class=\"tr-chip\">当前难度：").concat(lv.label, "</span>\n          <span class=\"tr-chip ").concat(ch ? 'on' : 'warn', "\">AI 作弊（难度加成）：").concat(ch ? '开' : '关', "</span>\n          <span class=\"tr-chip ").concat(mc ? 'on' : 'warn', "\">MCTS 作弊（透明信息）：").concat(mc ? '开' : '关', "</span>\n          ").concat(lastRv && lastRv.score > 0 ? "<span class=\"tr-chip\">上次我给 AI 的评价：".concat(lastRv.score, " / 10</span>") : '', "\n        </div>\n        <div class=\"tr-cta\">▶ 开 始 AI 对 练</div>\n      </div>\n    </div>\n    <div class=\"tr-side\">\n      <div class=\"tr-mod\" onclick=\"UI.draft()\"><div class=\"tr-mi\">").concat(psArt('arena'), "</div><div class=\"tr-mt\"><b>算法竞技场</b><span>轮抽构筑 · 策略泛化测试</span></div><div class=\"tr-go\">›</div></div>\n      <div class=\"tr-mod\" onclick=\"UI.openPacks()\"><div class=\"tr-mi\">").concat(psArt('pack'), "</div><div class=\"tr-mt\"><b>样本抽样</b><span>随机抽取 5 张训练样本</span></div><div class=\"tr-go\">›</div></div>\n      <div class=\"tr-mod\" onclick=\"UI.storeItem('blind')\"><div class=\"tr-mi\">").concat(psArt('blind'), "</div><div class=\"tr-mt\"><b>随机样本补给</b><span>150 训练币 · 必含限定或以上样本</span></div><div class=\"tr-go\">›</div></div>\n    </div>\n    <div class=\"tr-prog\">\n      <div class=\"tr-prog-l\">训练进度</div>\n      <div class=\"tr-prog-mid\">\n        <div class=\"tr-pbar\"><i style=\"width:").concat(pct, "%\"></i></div>\n        <div class=\"tr-pnum\">").concat(w, " / 5 场胜利 · 每 5 胜解锁一次训练奖励</div>\n      </div>\n      <div class=\"tr-ptrack\"></div>\n      <div class=\"tr-pitems\">\n        <div class=\"tr-pitem\" onclick=\"Shell.go('store')\"><span class=\"ic\">▤</span>训练数据集</div>\n        <div class=\"tr-pitem\" onclick=\"Shell.go('rewards')\"><span class=\"ic\">★</span>20 训练币</div>\n        <div class=\"tr-pitem\" onclick=\"Shell.go('rewards')\"><span class=\"ic\">◆</span>万能样本</div>\n        <div class=\"tr-pitem\" onclick=\"Shell.go('ranks')\"><span class=\"ic\">✚</span>段位奖励</div>\n      </div>\n    </div>");
   },
   pCards: function pCards() {
     if (Shell.tabCur === 'coll') return Shell.pColl();
@@ -52348,8 +52403,10 @@ var Shell = {
     return "<div class=\"ds-curve\">\n      <div class=\"ds-ch\">费用曲线</div>\n      <div class=\"ds-bars\">".concat(bars, "</div>\n      <div class=\"ds-kinds\"><span>单位 <b>").concat(unit, "</b></span><span>指令 <b>").concat(order, "</b></span><span>反制 <b>").concat(counter, "</b></span></div>\n    </div>");
   },
   startGame: function startGame() {
-    var d = SAVE.decks[Shell.deckIdx] || SAVE.decks[0];
-    SAVE.activeDeck = Shell.deckIdx;
+    var idx = Shell.syncPlayDeck();
+    var d = SAVE.decks[idx] || SAVE.decks[0];
+    Shell.deckIdx = idx;
+    SAVE.activeDeck = idx;
     var info = deckInfo(d);
     if (!info.valid) {
       toast('卡组不完整：' + (info.invalid[0] || ''), 2600);
@@ -53954,8 +54011,9 @@ var UI = {
     this.settings();
     toast(v ? 'MCTS 作弊（透明信息）：开 · AI 直接读取真实手牌与牌库搜索' : 'MCTS 作弊（透明信息）：关 · AI 仅根据公开信息推测手牌', 3200);
   },
-  officialImportDialog: function officialImportDialog() {
-    UI.overlay("<div class=\"panel match-box\" style=\"width:700px\">\n      <h2>导 入 卡 组 代 码</h2>\n      <div class=\"small muted\" style=\"text-align:center;line-height:1.7\">\n        粘贴以 <b>%%</b> 开头的卡组导入代码（社区通用格式），即可导入为新卡组。<br>\n        支持 1/2/3/4 张分组、1–9/a/0 国家编号、无盟军（主盟同码或单字符头）与段末 z；也可直接粘贴含该代码的分享文本或链接。<br>\n        代码不含总部时，导入会自动补上主国总部。\n      </div>\n      <textarea class=\"net-ta\" id=\"ofcCode\" placeholder=\"例如：%%57|fNbEj4d8cDj2fGcxbx;cKbwcWczcFdacr;bncVbIgW;5l\"></textarea>\n      <div class=\"center\" style=\"gap:10px;margin-top:12px\">\n        <button class=\"btn gold\" onclick=\"UI.officialImportConfirm()\">导 入 卡 组</button>\n        <button class=\"btn sm\" onclick=\"UI.officialImportPaste()\">从剪贴板粘贴</button>\n        <button class=\"btn sm\" onclick=\"UI.closeOverlay()\">取 消</button>\n      </div>\n      <div class=\"small\" id=\"ofcMsg\" style=\"margin-top:10px;min-height:18px;text-align:center;color:#e4b27a\"></div>\n      <div class=\"small muted\" style=\"text-align:center;line-height:1.7;margin-top:6px\">\n        本地卡库未收录的卡牌会被跳过并提示；导入后可在卡组编辑里手动补齐。\n      </div>\n    </div>");
+  officialImportDialog: function officialImportDialog(backToPlay) {
+    UI._ofcBackToPlay = !!backToPlay;
+    UI.overlay("<div class=\"panel match-box\" style=\"width:700px\">\n      <h2>" + (backToPlay ? '导 入 人 机 卡 组' : '导 入 卡 组 代 码') + "</h2>\n      <div class=\"small muted\" style=\"text-align:center;line-height:1.7\">\n        " + (backToPlay ? '导入成功后会自动回到开始界面并选中该卡组，可直接用于人机对练。<br>' : '') + "粘贴以 <b>%%</b> 开头的卡组导入代码（社区通用格式），即可导入为新卡组。<br>\n        支持 1/2/3/4 张分组、1–9/a/0 国家编号、无盟军（主盟同码或单字符头）与段末 z；也可直接粘贴含该代码的分享文本或链接。<br>\n        代码不含总部时，导入会自动补上主国总部。\n      </div>\n      <textarea class=\"net-ta\" id=\"ofcCode\" placeholder=\"例如：%%57|fNbEj4d8cDj2fGcxbx;cKbwcWczcFdacr;bncVbIgW;5l\"></textarea>\n      <div class=\"center\" style=\"gap:10px;margin-top:12px\">\n        <button class=\"btn gold\" onclick=\"UI.officialImportConfirm()\">导 入 卡 组</button>\n        <button class=\"btn sm\" onclick=\"UI.officialImportPaste()\">从剪贴板粘贴</button>\n        <button class=\"btn sm\" onclick=\"UI.closeOverlay()\">取 消</button>\n      </div>\n      <div class=\"small\" id=\"ofcMsg\" style=\"margin-top:10px;min-height:18px;text-align:center;color:#e4b27a\"></div>\n      <div class=\"small muted\" style=\"text-align:center;line-height:1.7;margin-top:6px\">\n        本地卡库未收录的卡牌会被跳过并提示；导入后可在卡组编辑里手动补齐。\n      </div>\n    </div>");
   },
   officialImportPaste: function officialImportPaste() {
     try {
@@ -53979,7 +54037,13 @@ var UI = {
     if (res && res.ok) {
       try {
         UI.closeOverlay();
-        UI.deckEditor(SAVE.activeDeck);
+        if (UI._ofcBackToPlay) {
+          UI._ofcBackToPlay = false;
+          Shell.page = 'play';
+          Shell.render();
+        } else {
+          UI.deckEditor(SAVE.activeDeck);
+        }
       } catch (e) {}
       return res;
     }
@@ -54074,6 +54138,7 @@ var UI = {
       name: p.name,
       main: p.main,
       ally: p.ally,
+      key: p.key,
       ids: p.ids.slice()
     });
     SAVE.activeDeck = SAVE.decks.length - 1;
