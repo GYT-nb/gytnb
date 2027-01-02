@@ -1396,6 +1396,20 @@ input{font-family:inherit}
 .deck-tile:hover .dt-art{border-color:#c9b184;box-shadow:0 0 22px rgba(216,178,106,.35),0 8px 22px rgba(0,0,0,.7)}
 .deck-tile .dt-q{position:absolute;right:8px;top:8px;width:22px;height:22px;border-radius:50%;border:1px solid #efe4c9;
   color:#efe4c9;font-size:13px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+.deck-tile .dt-ai{position:absolute;left:8px;top:8px;z-index:5;padding:2px 8px;border-radius:9px;font-size:10px;font-weight:700;letter-spacing:1px;
+  color:#1a1408;background:linear-gradient(180deg,#f3d27a,#cfa64a);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+/* AI 使用卡组页：紧凑侧栏，容纳模式切换与导入按钮 */
+.deck-side.ai-side{padding:14px 18px;overflow-y:auto}
+.ai-side .ds-title{font-size:16px;margin-bottom:4px}
+.ai-side .ds-preview{width:160px;height:228px}
+.ai-side .ds-thumbs{margin-top:8px}
+.ai-side .ds-thumb{width:54px;height:54px;font-size:9px}
+.ai-side .ds-curve{margin-top:10px}
+.ai-side .ds-bars{height:46px;margin-bottom:12px}
+.ai-side .ds-mode{margin-top:8px}
+.ai-side .ds-mode div{height:36px;font-size:13px;letter-spacing:1px}
+.ai-side .ds-edit{height:34px;margin-top:6px;font-size:13px}
+.ai-side .ds-start{height:46px;margin-top:8px;font-size:17px}
 .deck-tile .dt-name{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;font-size:15px;color:#f2e9d4;
   background:linear-gradient(180deg,transparent,rgba(0,0,0,.85));letter-spacing:1px}
 .deck-tile .dt-fl{float:right;display:flex;gap:3px;opacity:.9}

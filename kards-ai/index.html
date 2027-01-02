@@ -38272,6 +38272,49 @@ function restoreCardEdits() {
   }
   if (typeof reindexCardNames === 'function') reindexCardNames();
 }
+function normalizeAIDeck(d) {
+  if (!d || _typeof(d) !== 'object') return null;
+  var main = NATIONS[d.main] ? d.main : 'ger';
+  var ally = NATIONS[d.ally] ? d.ally : main === 'ger' ? 'jap' : 'usa';
+  var ids = Array.isArray(d.ids) ? canonDeckIds(d.ids).filter(function (id) {
+    return isRealCardId(id);
+  }) : null;
+  return Object.assign({}, d, {
+    main: main,
+    ally: ally,
+    ids: ids && ids.length ? ids : null
+  });
+}
+function aiDeckPoolEnsure() {
+  if (!Array.isArray(SAVE.aiDecks) || !SAVE.aiDecks.length) {
+    SAVE.aiDecks = PRESET_DECKS.map(function (d) { return clone(d); });
+    SAVE.aiDeckChoice = -1;
+  }
+  SAVE.aiDecks = SAVE.aiDecks.map(normalizeAIDeck).filter(Boolean);
+  if (!SAVE.aiDecks.length) {
+    SAVE.aiDecks = PRESET_DECKS.map(function (d) { return clone(d); });
+    SAVE.aiDeckChoice = -1;
+  }
+  if (!Number.isInteger(SAVE.aiDeckChoice) || SAVE.aiDeckChoice < 0 || SAVE.aiDeckChoice >= SAVE.aiDecks.length) SAVE.aiDeckChoice = -1;
+  return SAVE.aiDecks;
+}
+function aiDeckUsable(d) {
+  if (!d) return false;
+  try { ensureDeck(d); } catch (e) { return false; }
+  try { return !!deckInfo(d).valid; } catch (e) { return false; }
+}
+function pickAIDeckForBattle() {
+  var pool = aiDeckPoolEnsure();
+  var validIdx = [];
+  for (var i = 0; i < pool.length; i++) if (aiDeckUsable(pool[i])) validIdx.push(i);
+  if (!validIdx.length) return null;
+  var ch = SAVE.aiDeckChoice;
+  if (Number.isInteger(ch) && ch >= 0 && ch < pool.length && validIdx.indexOf(ch) >= 0) {
+    return { deck: pool[ch], index: ch, designated: true };
+  }
+  var idx = validIdx[Math.floor(Math.random() * validIdx.length)];
+  return { deck: pool[idx], index: idx, designated: false };
+}
 function defaultSave() {
   return {
     name: '',
@@ -38287,6 +38330,10 @@ function defaultSave() {
       return clone(d);
     }),
     activeDeck: 0,
+    aiDecks: PRESET_DECKS.map(function (d) {
+      return clone(d);
+    }),
+    aiDeckChoice: -1,
     unlocked: ['ger', 'usa'],
     campaignWins: {},
     seenRules: false,
@@ -38356,6 +38403,10 @@ function loadSave() {
     }
     if (!merged.decks.length) merged.decks = defaultSave().decks;
     if (!Number.isInteger(merged.activeDeck) || merged.activeDeck < 0 || merged.activeDeck >= merged.decks.length) merged.activeDeck = 0;
+    if (!Array.isArray(merged.aiDecks) || !merged.aiDecks.length) merged.aiDecks = PRESET_DECKS.map(function (d) { return clone(d); });
+    merged.aiDecks = merged.aiDecks.map(normalizeAIDeck).filter(Boolean);
+    if (!merged.aiDecks.length) merged.aiDecks = PRESET_DECKS.map(function (d) { return clone(d); });
+    if (!Number.isInteger(merged.aiDeckChoice) || merged.aiDeckChoice < 0 || merged.aiDeckChoice >= merged.aiDecks.length) merged.aiDeckChoice = -1;
     if (!Number.isInteger(merged.rankIdx) || merged.rankIdx < 0 || merged.rankIdx >= RANKS.length) merged.rankIdx = RANKS.length - 1;
     if (typeof merged.name !== 'string') merged.name = '';
     var num = function num(v, d) {
@@ -41342,10 +41393,24 @@ function startBattle(opts) {
   G.side = G.first;
   G.phase = 'mulligan';
   var enemyDeck = null;
+  var aiPoolPick = null;
+  if (opts.mode !== 'replay') {
+    try { aiPoolPick = pickAIDeckForBattle(); } catch (e) { aiPoolPick = null; }
+  }
+  if (aiPoolPick) {
+    enemyDeck = aiPoolPick.deck.ids.slice();
+    G.enemyNation = aiPoolPick.deck.main;
+    G.enemyAlly = aiPoolPick.deck.ally;
+    G.aiPoolDeckName = aiPoolPick.deck.name || 'AI卡组';
+    G.aiPoolDeckDesignated = !!aiPoolPick.designated;
+    try { log('AI 使用卡组：' + G.aiPoolDeckName + '（' + (aiPoolPick.designated ? '玩家指定' : '随机选择') + '）'); } catch (e) {}
+  }
   var aiStyle = typeof SAVE !== 'undefined' && SAVE.aiDeckStyle || 'adaptive';
   var aiLevelKey = typeof SAVE !== 'undefined' && AI_LEVELS[SAVE.aiLevel] ? SAVE.aiLevel : 'master';
   var aiDeckTier = aiCheatOn() ? aiDeckTierForLevel(aiLevelKey, typeof SAVE !== 'undefined' ? SAVE.rankIdx : 24) : typeof deckAITier === 'function' ? deckAITier(typeof SAVE !== 'undefined' ? SAVE.rankIdx : 24) : 'rookie';
-  if (aiStyle === 'official') {
+  if (enemyDeck) {
+    // 已从「AI使用卡组」选定本局卡组，跳过自动组卡
+  } else if (aiStyle === 'official') {
     var published = typeof AI_DECKS !== 'undefined' ? findAIDeck(G.enemyName, G.enemyNation) : null;
     if (published) {
       enemyDeck = published.cards.slice();
@@ -52171,6 +52236,8 @@ function diaArt(n) {
 var Shell = {
   page: 'play',
   tabCur: 'decks',
+  cardsView: 'p',
+  aiDeckIdx: 0,
   mode: 'ranked',
   deckIdx: 0,
   cf: {
@@ -52192,9 +52259,73 @@ var Shell = {
     Shell.render();
   },
   tab: function tab(t) {
+    if (t === 'coll') Shell.cardsView = 'p';
     Shell.tabCur = t;
     Shell.page = 'cards';
     Shell.render();
+  },
+  openDecks: function openDecks() {
+    Shell.cardsView = 'p';
+    Shell.tabCur = 'decks';
+    Shell.page = 'cards';
+    Shell.render();
+  },
+  openAIDecks: function openAIDecks() {
+    aiDeckPoolEnsure();
+    Shell.cardsView = 'ai';
+    Shell.tabCur = 'decks';
+    Shell.page = 'cards';
+    Shell.render();
+  },
+  syncAIDecks: function syncAIDecks() {
+    aiDeckPoolEnsure();
+    var i = Number(Shell.aiDeckIdx);
+    if (!isFinite(i) || i < 0 || i >= SAVE.aiDecks.length) {
+      i = Number.isInteger(SAVE.aiDeckChoice) && SAVE.aiDeckChoice >= 0 && SAVE.aiDeckChoice < SAVE.aiDecks.length ? SAVE.aiDeckChoice : 0;
+    }
+    if (!SAVE.aiDecks[i]) i = 0;
+    Shell.aiDeckIdx = i;
+    return i;
+  },
+  pickAIDeck: function pickAIDeck(i) {
+    aiDeckPoolEnsure();
+    i = Number(i);
+    if (!SAVE.aiDecks[i]) return;
+    Shell.aiDeckIdx = i;
+    Shell.cardsView = 'ai';
+    Shell.tabCur = 'decks';
+    Shell.page = 'cards';
+    Shell.render();
+  },
+  setAIDeckChoice: function setAIDeckChoice(i) {
+    aiDeckPoolEnsure();
+    i = Number(i);
+    if (i !== -1 && !SAVE.aiDecks[i]) return;
+    SAVE.aiDeckChoice = i >= 0 ? i : -1;
+    if (i >= 0) Shell.aiDeckIdx = i;
+    if (Shell.aiDeckIdx >= SAVE.aiDecks.length) Shell.aiDeckIdx = Math.max(0, SAVE.aiDecks.length - 1);
+    persist();
+    Shell.cardsView = 'ai';
+    Shell.tabCur = 'decks';
+    Shell.page = 'cards';
+    Shell.render();
+    toast(SAVE.aiDeckChoice === -1 ? 'AI 出战卡组：每局随机选择' : 'AI 指定卡组：' + (SAVE.aiDecks[SAVE.aiDeckChoice].name || '未命名卡组'), 2200);
+  },
+  subnavHTML: function subnavHTML() {
+    var ai = Shell.cardsView === 'ai';
+    var cur = ai ? 'ai' : 'p';
+    var items = [];
+    items.push('<div class="subnav-i' + (ai ? '' : ' on') + '" onclick="Shell.openDecks()">对战模式</div>');
+    items.push('<div class="subnav-i" onclick="UI.matching(\'training\')">训练模式</div>');
+    items.push('<div class="subnav-i" onclick="UI.draft()">竞技场</div>');
+    items.push('<div class="subnav-i" onclick="UI.go(\'campaign\')">战役模式</div>');
+    items.push('<div class="subnav-i" onclick="UI.presetDecks(\'' + cur + '\')">内置卡组</div>');
+    items.push('<div class="subnav-i' + (ai ? ' on' : '') + '" onclick="Shell.openAIDecks()">AI使用卡组</div>');
+    items.push('<div class="subnav-i" onclick="UI.officialImportDialog(false,\'' + cur + '\')">导入卡组代码</div>');
+    items.push('<div class="subnav-i" onclick="UI.online()">战斗代码 · 联机</div>');
+    items.push('<div class="subnav-i" onclick="UI.replayList()">对局回放</div>');
+    items.push('<div class="subnav-i" onclick="toast(\'赛事模式暂未开放\')">赛事模式</div>');
+    return '<div class="subnav">' + items.join('') + '</div>';
   },
   setMode: function setMode(m) {
     Shell.mode = m;
@@ -52275,6 +52406,12 @@ var Shell = {
     if (!body) return;
     if (Shell.page === 'play') body.innerHTML = Shell.pPlay();else if (Shell.page === 'cards') body.innerHTML = Shell.pCards();else if (Shell.page === 'store') body.innerHTML = Shell.pStore();else if (Shell.page === 'profile') body.innerHTML = Shell.pProfile();else if (Shell.page === 'rewards') body.innerHTML = Shell.pRewards();else if (Shell.page === 'ranks') body.innerHTML = Shell.pRanks();else if (Shell.page === 'club') body.innerHTML = Shell.pClub();
   },
+  aiDeckModeText: function aiDeckModeText() {
+    aiDeckPoolEnsure();
+    var ch = SAVE.aiDeckChoice;
+    if (Number.isInteger(ch) && ch >= 0 && SAVE.aiDecks[ch]) return '指定：' + (SAVE.aiDecks[ch].name || '未命名卡组');
+    return '随机（' + SAVE.aiDecks.length + ' 套AI卡组）';
+  },
   playDeckLabel: function playDeckLabel(d) {
     if (!d) return '自定义卡组';
     if (d.key) return '内置默认卡组';
@@ -52341,6 +52478,7 @@ var Shell = {
   },
   pCards: function pCards() {
     if (Shell.tabCur === 'coll') return Shell.pColl();
+    if (Shell.cardsView === 'ai') return Shell.pAIDecks();
     var decks = SAVE.decks.map(function (d, i) {
       var main = d.main,
         ally = d.ally;
@@ -52350,7 +52488,7 @@ var Shell = {
     var cur = SAVE.decks[curIdx] || SAVE.decks[0];
     var info = deckInfo(cur);
     var ok = info.valid;
-    return "<div class=\"ctabs\">\n      <div class=\"ctab on\">卡包</div>\n      <div class=\"ctab\" onclick=\"Shell.tab('coll')\">收藏</div>\n    </div>\n    <div class=\"cards-body\">\n      <div class=\"subnav\">\n        <div class=\"subnav-i on\">对战模式</div>\n        <div class=\"subnav-i\" onclick=\"UI.matching('training')\">训练模式</div>\n        <div class=\"subnav-i\" onclick=\"UI.draft()\">竞技场</div>\n        <div class=\"subnav-i\" onclick=\"UI.go('campaign')\">战役模式</div>\n        <div class=\"subnav-i\" onclick=\"UI.presetDecks()\">内置卡组</div>\n        <div class=\"subnav-i\" onclick=\"UI.officialImportDialog()\">导入卡组代码</div>\n        <div class=\"subnav-i\" onclick=\"UI.online()\">战斗代码 · 联机</div>\n        <div class=\"subnav-i\" onclick=\"UI.replayList()\">对局回放</div>\n        <div class=\"subnav-i\" onclick=\"toast('赛事模式暂未开放')\">赛事模式</div>\n      </div>\n      <div class=\"deck-grid\">\n        ".concat(decks, "\n        <div class=\"deck-tile new\" onclick=\"UI.newDeck()\"><div class=\"dt-art\"></div></div>\n      </div>\n      <div class=\"deck-side\">\n        <div class=\"ds-title\" style=\"cursor:pointer\" title=\"点击修改卡组名\" onclick=\"UI.deckRename(").concat(curIdx, ",'list')\">").concat(cur.name || '未命名卡组', "<span style=\"font-size:12px;font-weight:400;letter-spacing:0;opacity:.82;border:1px solid rgba(240,225,190,.45);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:middle\">改名</span></div>\n        <div class=\"ds-preview\">").concat(cardBackArt(cur.main, cur.ally), "</div>\n        <div class=\"ds-thumbs\">\n          <div class=\"ds-thumb on\"><span class=\"ic\">▤</span>卡背</div>\n          <div class=\"ds-thumb\" onclick=\"toast('桌饰：沙漠战场')\"><span class=\"ic\">▦</span>桌饰</div>\n          <div class=\"ds-thumb\" onclick=\"toast('总部：").concat((NATIONS[cur.main] || {}).hq || '', "')\"><span class=\"ic\">▣</span>总部</div>\n          <div class=\"ds-thumb\" onclick=\"toast('表情：'+SAVE.emote)\"><span class=\"ic\">☺</span>表情</div>\n        </div>\n        ").concat(Shell.curve(cur), "\n        <div class=\"small\" style=\"margin-top:10px;color:").concat(ok ? '#8fae7a' : '#c98a6a', ";font-size:12px\">\n          ").concat(ok ? '✓ 卡组合法 · ' + info.count + ' / 40 张' : '⚠ ' + (info.invalid[0] || '卡组不完整'), "\n        </div>\n        <div class=\"ds-mode\">\n          <div class=\"").concat(Shell.mode === 'ranked' ? 'on' : '', "\" onclick=\"Shell.setMode('ranked')\">排位</div>\n          <div class=\"").concat(Shell.mode === 'casual' ? 'on' : '', "\" onclick=\"Shell.setMode('casual')\">休闲</div>\n          <div class=\"").concat(Shell.mode === 'classic' ? 'on' : '', "\" onclick=\"Shell.setMode('classic')\" title=\"仅经典对战允许预备卡池卡牌\">经典</div>\n        </div>\n        <div class=\"small muted\" style=\"margin-top:6px;font-size:11px\">\n          ").concat(function () {
+    return "<div class=\"ctabs\">\n      <div class=\"ctab on\">卡包</div>\n      <div class=\"ctab\" onclick=\"Shell.tab('coll')\">收藏</div>\n    </div>\n    <div class=\"cards-body\">\n" + Shell.subnavHTML() + "\n      <div class=\"deck-grid\">\n        ".concat(decks, "\n        <div class=\"deck-tile new\" onclick=\"UI.newDeck()\"><div class=\"dt-art\"></div></div>\n      </div>\n      <div class=\"deck-side\">\n        <div class=\"ds-title\" style=\"cursor:pointer\" title=\"点击修改卡组名\" onclick=\"UI.deckRename(").concat(curIdx, ",'list')\">").concat(cur.name || '未命名卡组', "<span style=\"font-size:12px;font-weight:400;letter-spacing:0;opacity:.82;border:1px solid rgba(240,225,190,.45);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:middle\">改名</span></div>\n        <div class=\"ds-preview\">").concat(cardBackArt(cur.main, cur.ally), "</div>\n        <div class=\"ds-thumbs\">\n          <div class=\"ds-thumb on\"><span class=\"ic\">▤</span>卡背</div>\n          <div class=\"ds-thumb\" onclick=\"toast('桌饰：沙漠战场')\"><span class=\"ic\">▦</span>桌饰</div>\n          <div class=\"ds-thumb\" onclick=\"toast('总部：").concat((NATIONS[cur.main] || {}).hq || '', "')\"><span class=\"ic\">▣</span>总部</div>\n          <div class=\"ds-thumb\" onclick=\"toast('表情：'+SAVE.emote)\"><span class=\"ic\">☺</span>表情</div>\n        </div>\n        ").concat(Shell.curve(cur), "\n        <div class=\"small\" style=\"margin-top:10px;color:").concat(ok ? '#8fae7a' : '#c98a6a', ";font-size:12px\">\n          ").concat(ok ? '✓ 卡组合法 · ' + info.count + ' / 40 张' : '⚠ ' + (info.invalid[0] || '卡组不完整'), "\n        </div>\n        <div class=\"ds-mode\">\n          <div class=\"").concat(Shell.mode === 'ranked' ? 'on' : '', "\" onclick=\"Shell.setMode('ranked')\">排位</div>\n          <div class=\"").concat(Shell.mode === 'casual' ? 'on' : '', "\" onclick=\"Shell.setMode('casual')\">休闲</div>\n          <div class=\"").concat(Shell.mode === 'classic' ? 'on' : '', "\" onclick=\"Shell.setMode('classic')\" title=\"仅经典对战允许预备卡池卡牌\">经典</div>\n        </div>\n        <div class=\"small muted\" style=\"margin-top:6px;font-size:11px\">\n          ").concat(function () {
       var r = deckModeLegal(cur, Shell.mode);
       return r.ok ? '✓ 可参加' + {
         ranked: '排位',
@@ -52358,6 +52496,29 @@ var Shell = {
         classic: '经典'
       }[Shell.mode] + (r.hasReserve ? '（含预备卡）' : '') : '⚠ ' + r.why;
     }(), "\n        </div>\n        <div class=\"ds-edit\" onclick=\"UI.deckEditor(").concat(curIdx, ")\">✎ 编辑当前卡组</div>\n        <div class=\"ds-start\" onclick=\"Shell.startGame()\">开 始</div>\n      </div>\n    </div>");
+  },
+  pAIDecks: function pAIDecks() {
+    aiDeckPoolEnsure();
+    var idx = Shell.syncAIDecks();
+    var decks = SAVE.aiDecks.map(function (d, i) {
+      var main = d.main, ally = d.ally;
+      var designated = SAVE.aiDeckChoice === i;
+      return '<div class="deck-tile ' + (i === idx ? 'sel' : '') + '" onclick="UI.aiDeckEditor(' + i + ')">' +
+        (designated ? '<div class="dt-ai">AI 指定</div>' : '') +
+        '<div class="dt-art">' + cardBackArt(main, ally) + '</div>' +
+        '<div class="dt-q">?</div>' +
+        '<button class="dt-edit" title="编辑这套AI卡组" onclick="event.stopPropagation();UI.aiDeckEditor(' + i + ')">✎ 编辑</button>' +
+        '<button class="dt-del" title="删除这套AI卡组" onclick="event.stopPropagation();UI.aiDeckDeleteConfirm(' + i + ')">删除</button>' +
+        '<div class="dt-name">' + escAttr(d.name || '未命名卡组') + '<span class="dt-fl">' + natEmblemInline(main, 13) + (ally && ally !== main ? natEmblemInline(ally, 13) : '') + '</span></div>' +
+        '<button class="dt-play" title="指定此AI卡组并开始对战" onclick="event.stopPropagation();Shell.setAIDeckChoice(' + i + ');Shell.startGame()">▶</button>' +
+      '</div>';
+    }).join('');
+    var cur = SAVE.aiDecks[idx] || {};
+    var info = deckInfo(cur);
+    var ok = info.valid;
+    var choice = SAVE.aiDeckChoice;
+    var modeNote = choice === -1 ? '每局从 AI 使用卡组随机选择（共 ' + SAVE.aiDecks.length + ' 套）' : '每局固定使用：' + (SAVE.aiDecks[choice] ? (SAVE.aiDecks[choice].name || '未命名卡组') : '');
+    return "<div class=\"ctabs\">\n      <div class=\"ctab on\">卡包</div>\n      <div class=\"ctab\" onclick=\"Shell.tab('coll')\">收藏</div>\n    </div>\n    <div class=\"cards-body\">\n      " + Shell.subnavHTML() + "\n      <div class=\"deck-grid\">\n        " + decks + "\n        <div class=\"deck-tile new\" onclick=\"UI.newAIDeck()\"><div class=\"dt-art\"></div></div>\n      </div>\n      <div class=\"deck-side ai-side\">\n        <div class=\"ds-title\" style=\"cursor:pointer\" title=\"点击修改卡组名\" onclick=\"UI.aiDeckRename(" + idx + ",0)\">" + escAttr(cur.name || '未命名卡组') + "<span style=\"font-size:12px;font-weight:400;letter-spacing:0;opacity:.82;border:1px solid rgba(240,225,190,.45);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:middle\">改名</span></div>\n        <div class=\"small muted\" style=\"margin:2px 0 8px;font-size:11px\">AI 使用卡组 · 每局随机或指定其中一套</div>\n        <div class=\"ds-preview\">" + cardBackArt(cur.main, cur.ally) + "</div>\n        <div class=\"ds-thumbs\">\n          <div class=\"ds-thumb on\"><span class=\"ic\">▤</span>卡背</div>\n          <div class=\"ds-thumb\" onclick=\"toast('桌饰：沙漠战场')\"><span class=\"ic\">▦</span>桌饰</div>\n          <div class=\"ds-thumb\" onclick=\"toast('总部：' + ((NATIONS[cur.main] || {}).hq || '') + '')\"><span class=\"ic\">▣</span>总部</div>\n          <div class=\"ds-thumb\" onclick=\"toast('表情：' + SAVE.emote)\"><span class=\"ic\">☺</span>表情</div>\n        </div>\n        " + Shell.curve(cur) + "\n        <div class=\"small\" style=\"margin-top:10px;color:" + (ok ? '#8fae7a' : '#c98a6a') + ";font-size:12px\">\n          " + (ok ? '✓ AI 卡组合法 · ' + info.count + ' / 40 张' : '⚠ ' + escAttr(info.invalid[0] || '卡组不完整')) + "\n        </div>\n        <div class=\"ds-mode\">\n          <div class=\"" + (choice === -1 ? 'on' : '') + "\" onclick=\"Shell.setAIDeckChoice(-1)\">随机选择</div>\n          <div class=\"" + (choice === idx ? 'on' : '') + "\" onclick=\"Shell.setAIDeckChoice(" + idx + ")\">指定此卡组</div>\n        </div>\n        <div class=\"small muted\" style=\"margin-top:6px;font-size:11px\">\n          " + modeNote + "\n        </div>\n        <div class=\"ds-edit\" onclick=\"UI.aiDeckEditor(" + idx + ")\">✎ 编辑当前AI卡组</div>\n        <div class=\"ds-edit\" onclick=\"UI.aiImportDialog()\">⇩ 导入AI卡组代码</div>\n        <div class=\"ds-edit\" onclick=\"UI.aiPresetDecks()\">▤ 内置卡组（导入到AI）</div>\n        <div class=\"ds-start\" onclick=\"Shell.startGame()\">开 始</div>\n      </div>\n    </div>";
   },
   curve: function curve(deck) {
     var ids = deck.ids || [];
@@ -53089,7 +53250,7 @@ var UI = {
       classic: '经典对战',
       training: '训练模式'
     }[mode] || '对战';
-    UI.overlay("<div class=\"panel match-box\">\n      <h2>".concat(title, "</h2>\n      <div class=\"spinner\" id=\"mSpin\"></div>\n      <div class=\"muted small\" id=\"mStatus\">正在准备本地 AI 对手…</div>\n      <div class=\"small muted\" style=\"margin-top:6px\">AI 难度：<b id=\"mAILevel\">").concat(AI_LEVELS[SAVE.aiLevel || 'master'].label, "</b> · 同时影响搜索强度与对手卡组强卡数量</div>\n      <div class=\"center\" style=\"gap:8px;margin-top:6px\">\n        ").concat(Object.keys(AI_LEVELS).map(function (k) {
+    UI.overlay("<div class=\"panel match-box\">\n      <h2>".concat(title, "</h2>\n      <div class=\"spinner\" id=\"mSpin\"></div>\n      <div class=\"muted small\" id=\"mStatus\">正在准备本地 AI 对手…</div>\n      <div class=\"small muted\" style=\"margin-top:6px\">AI 难度：<b id=\"mAILevel\">").concat(AI_LEVELS[SAVE.aiLevel || 'master'].label, "</b> · 同时影响搜索强度与对手卡组强卡数量</div>\n      <div class=\"small muted\" style=\"margin-top:4px\">AI 出战卡组：<b>").concat(Shell.aiDeckModeText(), "</b>（可在「卡牌 → AI使用卡组」中切换 / 导入）</div>\n      <div class=\"center\" style=\"gap:8px;margin-top:6px\">\n        ").concat(Object.keys(AI_LEVELS).map(function (k) {
       return "<button class=\"btn sm ".concat((SAVE.aiLevel || 'master') === k ? 'gold' : '', "\" data-ailevel=\"").concat(k, "\" onclick=\"UI.matchSetAILevel('").concat(k, "')\">").concat(AI_LEVELS[k].label, "</button>");
     }).join(''), "\n      </div>\n      <div class=\"center\" style=\"gap:8px;margin-top:8px\">\n        <button class=\"btn sm ").concat(aiCheatOn() ? 'gold' : '', "\" id=\"mCheatBtn\" onclick=\"UI.matchToggleCheat('cheat',").concat(aiCheatOn() ? 0 : 1, ")\">AI 作弊（难度加成）：").concat(aiCheatOn() ? '开' : '关', "</button>\n        <button class=\"btn sm ").concat(SAVE.aiMcts ? 'gold' : '', "\" id=\"mMctsBtn\" onclick=\"UI.matchToggleCheat('mcts',").concat(SAVE.aiMcts ? 0 : 1, ")\">MCTS 作弊（透明信息）：").concat(SAVE.aiMcts ? '开' : '关', "</button>\n      </div>\n      <div class=\"small muted\" id=\"mNote\" style=\"max-width:560px;text-align:center;line-height:1.65;margin-top:4px\">\n        AI 作弊（难度加成）<b>").concat(aiCheatOn() ? '开' : '关', "</b>：").concat(aiCheatOn() ? '按「' + AI_LEVELS[SAVE.aiLevel || 'master'].label + '」难度获得现有加成——搜索更久、隐藏世界更多、对手卡组强卡更多' : 'AI 退回普通强度（极速档搜索参数，卡组只按军衔档发放，不拿难度强卡加成）', "。<br>\n        MCTS 作弊<b>").concat(SAVE.aiMcts ? '开' : '关', "</b>：").concat(SAVE.aiMcts ? 'AI 改用透明信息 MCTS，直接读取你的真实手牌与牌库搜索（不再抽样隐藏世界）。' : '关闭时 AI 只根据公开信息推测你的手牌，不窥视真实手牌。', "<br>两个开关互相独立，仅单机对练生效。\n      </div>\n      <div class=\"divider\" style=\"width:100%\"></div>\n      <div class=\"small ink\">单机对战：对手由本地 AI 指挥官接管，无需联网。</div>\n      <div class=\"center\" style=\"gap:10px\"><input class=\"code-in\" id=\"mCode\" placeholder=\"对手代号（至少 3 位）\" value=\"").concat(SAVE.code || '', "\"><button class=\"btn sm\" onclick=\"UI.startMatch('").concat(mode, "',true)\">开始对战</button></div>\n      <div class=\"small muted\">战斗代码仅作为对手代号显示，对局在本地进行；账号与战绩保存在本机浏览器。</div>\n      <button class=\"btn sm\" onclick=\"UI.cancelMatch()\">取消</button>\n    </div>"));
     UI.cancelMatchTimer();
@@ -53402,18 +53563,48 @@ var UI = {
     Shell.render();
     toast('已移除 1 张：' + safeCardName(cid));
   },
-  _deCompute: function _deCompute(idx) {
-    if (idx === undefined || idx === null) idx = SAVE.activeDeck || 0;
-    if (!SAVE.decks[idx]) {
+  aiDeckEditor: function aiDeckEditor(i) {
+    UI.deckEditor(i, 'ai');
+  },
+  aiDeckDeleteConfirm: function aiDeckDeleteConfirm(i) {
+    UI.deckDeleteConfirm(i, 'ai');
+  },
+  aiDeckRename: function aiDeckRename(i, edit) {
+    UI.deckRename(i, edit ? 'edit' : 'list', 'ai');
+  },
+  aiImportDialog: function aiImportDialog() {
+    UI.officialImportDialog(false, 'ai');
+  },
+  aiPresetDecks: function aiPresetDecks() {
+    UI.presetDecks('ai');
+  },
+  newAIDeck: function newAIDeck() {
+    UI.newDeck('ai');
+  },
+  _deckEditDeck: function _deckEditDeck() {
+    if (UI._deckEditCtx === 'ai') return SAVE.aiDecks[UI._aiEditIdx || 0] || null;
+    return SAVE.decks[SAVE.activeDeck] || null;
+  },
+  _deCompute: function _deCompute(idx, target) {
+    var t = target === 'ai' ? 'ai' : 'p';
+    var arr = t === 'ai' ? aiDeckPoolEnsure() : SAVE.decks;
+    if (idx === undefined || idx === null) idx = t === 'ai' ? (Shell.aiDeckIdx || 0) : (SAVE.activeDeck || 0);
+    if (!arr[idx]) {
       toast('卡组不存在');
       return null;
     }
-    ensureDeck(SAVE.decks[idx]);
-    SAVE.activeDeck = idx;
-    Shell.deckIdx = idx;
+    ensureDeck(arr[idx]);
+    if (t === 'ai') {
+      Shell.aiDeckIdx = idx;
+      UI._aiEditIdx = idx;
+    } else {
+      SAVE.activeDeck = idx;
+      Shell.deckIdx = idx;
+    }
+    UI._deckEditCtx = t;
     UI._deckEditFrom = idx;
     persist();
-    var deck = SAVE.decks[idx],
+    var deck = arr[idx],
       info = deckInfo(deck);
     var f = UI._deFilter || (UI._deFilter = {
       cost: 'all',
@@ -53477,6 +53668,7 @@ var UI = {
     var poolAuto = resolvePoolView(f.pool, Shell.mode);
     return {
       idx: idx,
+      target: t,
       deck: deck,
       info: info,
       f: f,
@@ -53619,7 +53811,7 @@ var UI = {
       info: null
     });
     st.info = cid;
-    var deck = SAVE.decks[SAVE.activeDeck] || {
+    var deck = UI._deckEditDeck() || {
       ids: []
     };
     var n = (deck.ids || []).filter(function (x) {
@@ -53675,7 +53867,8 @@ var UI = {
     };
     UI._mobDeckState.tab = t === 'deck' ? 'deck' : 'pool';
     UI.mobDeckCloseInfo();
-    UI.deckEditor(SAVE.activeDeck);
+    var ctx = UI._deckEditCtx === 'ai' ? 'ai' : 'p';
+    UI.deckEditor(ctx === 'ai' ? (UI._aiEditIdx || 0) : SAVE.activeDeck, ctx);
   },
   mdSearch: function mdSearch(q) {
     UI._deFilter = UI._deFilter || {
@@ -53695,8 +53888,8 @@ var UI = {
     UI.mobDeckCloseInfo();
     UI.deckEditor(SAVE.activeDeck);
   },
-  deckEditor: function deckEditor(idx) {
-    var M = UI._deCompute(idx);
+  deckEditor: function deckEditor(idx, target) {
+    var M = UI._deCompute(idx, target);
     if (!M) return;
     idx = M.idx;
     if (UI.mobDeckMode()) {
@@ -53754,14 +53947,17 @@ var UI = {
     var pager = pages > 1 ? "<div class=\"de-pager\"><span onclick=\"UI.dePage(-1)\">‹</span><span class=\"cur\">".concat(f.page + 1, " / ").concat(pages, "</span><span onclick=\"UI.dePage(1)\">›</span></div>") : '';
     UI.overlay("<div class=\"panel de-panel\">\n      <div class=\"de-top\">\n        <span class=\"de-emblem\">".concat(natEmblemInline(deck.main, 26), "</span>\n        <span class=\"de-rank\">").concat(rankName(), "</span>\n        <span class=\"de-costs\">").concat(cbar, "</span>\n        ").concat(poolBar, "\n        <span class=\"de-top-sp\"></span>\n        <input class=\"de-search\" id=\"deSearch\" placeholder=\"搜索卡名\" value=\"").concat(escAttr(f.q || ''), "\"\n          onchange=\"UI.deSearch(this.value)\" onkeydown=\"if(event.key==='Enter'){UI.deSearch(this.value);return false}\">\n        <span class=\"de-kred\">✦ ").concat(G.kredit ? G.kredit.p : 12, "</span>\n        <span class=\"de-close\" onclick=\"UI.closeDeckEditor()\">✕</span>\n      </div>\n      <div class=\"de-body\">\n        <div class=\"de-rail\">").concat(rail, "</div>\n        <div class=\"de-left\">\n          <div class=\"de-grid\" id=\"deGrid\">").concat(cells || '<div class="muted" style="padding:30px">没有符合条件的卡牌</div>', "</div>\n          ").concat(pager, "\n        </div>\n        <div class=\"de-side\">\n          <div class=\"de-deckname\" style=\"cursor:pointer\" title=\"点击修改卡组名\" onclick=\"UI.deckRename(").concat(idx, ",'edit')\">").concat(escAttr(deck.name || '未命名卡组'), "<span style=\"font-size:12px;font-weight:400;letter-spacing:0;opacity:.82;border:1px solid rgba(240,225,190,.45);border-radius:4px;padding:1px 6px;margin-left:8px;vertical-align:middle\">改名</span></div>\n          <div class=\"de-deckmeta\">").concat(sub).concat(ally, " · ").concat(info.count, "/").concat(RULES.DECK_SIZE, " 张 · ").concat(escAttr(hqName), "</div>\n          <div class=\"de-valid\" style=\"color:").concat(info.valid ? '#8fae7a' : '#c98a6a', "\">").concat(info.valid ? '✓ 卡组合法' : '⚠ ' + escAttr(info.invalid[0] || '卡组不完整'), "</div>\n          <div class=\"de-list\">").concat(list || '<div class="muted" style="padding:12px">暂无卡牌 · 点左侧卡牌加入</div>', "</div>\n          <div class=\"de-stats\">\n            <div class=\"de-curve\">").concat(curve, "</div>\n            <div class=\"de-types\"><span>⚔ ").concat(nu, "</span><span>✦ ").concat(no, "</span><span>◈ ").concat(nc, "</span><span style=\"color:#e8c778\">").concat(info.count, "/40</span></div>\n          </div>\n          <div class=\"de-actions\">\n            <button class=\"btn sm\" onclick=\"UI.closeDeckEditor();Shell.tab('coll')\">收藏</button>\n            <button class=\"btn sm\" onclick=\"UI.officialImportDialog()\">导入卡组代码</button>\n            <button class=\"btn sm\" onclick=\"UI.officialExportDialog()\">复制卡组代码</button>\n            <button class=\"btn sm red\" onclick=\"UI.deckDeleteConfirm(").concat(idx, ")\" title=\"删除这套卡组\">删除卡组</button>\n            <button class=\"btn sm gold de-save\" onclick=\"UI.closeDeckEditor()\">✓ 保存并返回</button>\n          </div>\n        </div>\n      </div>\n    </div>"));
   },
-  deckRename: function deckRename(idx, ctx) {
-    if (idx === undefined || idx === null) idx = (typeof Shell !== 'undefined' && Shell.deckIdx !== undefined ? Shell.deckIdx : SAVE.activeDeck) || 0;
-    var d = SAVE.decks[idx];
+  deckRename: function deckRename(idx, ctx, target) {
+    var t = target === 'ai' ? 'ai' : target === 'p' ? 'p' : UI._deckEditCtx === 'ai' ? 'ai' : 'p';
+    var arr = t === 'ai' ? aiDeckPoolEnsure() : SAVE.decks;
+    if (idx === undefined || idx === null) idx = t === 'ai' ? (Shell.aiDeckIdx || 0) : ((typeof Shell !== 'undefined' && Shell.deckIdx !== undefined ? Shell.deckIdx : SAVE.activeDeck) || 0);
+    var d = arr[idx];
     if (!d) {
       toast('卡组不存在');
       return;
     }
     UI._renameIdx = idx;
+    UI._renameTarget = t;
     UI._renameCtx = ctx === 'edit' ? 'edit' : 'list';
     var cur = String(d.name || '');
     UI.overlay("<div class=\"panel match-box\" style=\"width:520px;gap:14px\">\n      <h2>修改卡组名</h2>\n      <input id=\"drName\" maxlength=\"20\" placeholder=\"输入新卡组名（最多 20 字）\"\n        style=\"width:100%;background:#15140f;border:1px solid #4a4434;color:#eee6cf;padding:10px 12px;border-radius:4px;font-size:16px;line-height:1.6\"\n        value=\"".concat(escAttr(cur), "\"\n        onkeydown=\"if(event.key==='Enter'){event.preventDefault();UI.deckRenameConfirm()}\">\n      <div class=\"center\" style=\"gap:10px\">\n        <button class=\"btn sm\" onclick=\"UI.deckRenameCancel()\">取 消</button>\n        <button class=\"btn gold sm\" onclick=\"UI.deckRenameConfirm()\">保 存</button>\n      </div></div>"));
@@ -53775,8 +53971,9 @@ var UI = {
       } catch (e) {}
     }, 60);
   },
-  setDeckName: function setDeckName(idx, name) {
-    var d = SAVE.decks[idx];
+  setDeckName: function setDeckName(idx, name, target) {
+    var t = target === 'ai' ? 'ai' : UI._renameTarget === 'ai' ? 'ai' : 'p';
+    var d = t === 'ai' ? SAVE.aiDecks[idx] : SAVE.decks[idx];
     if (!d) return false;
     var v = String(name == null ? '' : name).replace(/\s+/g, ' ').trim().slice(0, 20);
     if (!v) v = '未命名卡组';
@@ -53791,24 +53988,28 @@ var UI = {
     var inp = $('drName');
     if (!inp) return;
     var idx = UI._renameIdx;
-    if (idx === undefined || !SAVE.decks[idx]) {
+    var t = UI._renameTarget === 'ai' ? 'ai' : 'p';
+    var arr = t === 'ai' ? SAVE.aiDecks : SAVE.decks;
+    if (idx === undefined || !arr[idx]) {
       UI.closeOverlay();
       return;
     }
-    UI.setDeckName(idx, inp.value);
-    var nm = SAVE.decks[idx].name;
+    UI.setDeckName(idx, inp.value, t);
+    var nm = arr[idx].name;
     UI.closeOverlay();
     try {
-      if (UI._renameCtx === 'edit' && typeof UI.deckEditor === 'function') UI.deckEditor(idx);else if (typeof Shell !== 'undefined' && Shell.render) Shell.render();
+      if (UI._renameCtx === 'edit' && typeof UI.deckEditor === 'function') UI.deckEditor(idx, t);else if (typeof Shell !== 'undefined' && Shell.render) Shell.render();
     } catch (e) {}
     toast('卡组已改名：' + nm, 1800);
   },
   deckRenameCancel: function deckRenameCancel() {
     var idx = UI._renameIdx,
-      ctx = UI._renameCtx;
+      ctx = UI._renameCtx,
+      t = UI._renameTarget === 'ai' ? 'ai' : 'p';
+    var arr = t === 'ai' ? SAVE.aiDecks : SAVE.decks;
     UI.closeOverlay();
     try {
-      if (ctx === 'edit' && idx !== undefined && SAVE.decks[idx]) UI.deckEditor(idx);else if (typeof Shell !== 'undefined' && Shell.render) Shell.render();
+      if (ctx === 'edit' && idx !== undefined && arr[idx]) UI.deckEditor(idx, t);else if (typeof Shell !== 'undefined' && Shell.render) Shell.render();
     } catch (e) {}
   },
   diaExchange: function diaExchange() {
@@ -53887,7 +54088,9 @@ var UI = {
   deckEditorAdd: function deckEditorAdd(cid) {
     var g = $('deGrid'),
       st = g ? g.scrollTop : 0;
-    var deck = SAVE.decks[SAVE.activeDeck],
+    var ctx = UI._deckEditCtx === 'ai' ? 'ai' : 'p';
+    var edIdx = ctx === 'ai' ? (UI._aiEditIdx || 0) : (SAVE.activeDeck || 0);
+    var deck = ctx === 'ai' ? SAVE.aiDecks[edIdx] : SAVE.decks[edIdx],
       c = CARD_MAP[cid];
     if (!deck || !c || c.type === 'hq' || c.token) {
       toast('该卡不可加入卡组');
@@ -53916,7 +54119,7 @@ var UI = {
     });
     persist();
     Shell.render();
-    this.deckEditor(SAVE.activeDeck);
+    this.deckEditor(edIdx, ctx);
     var g2 = $('deGrid');
     if (g2) g2.scrollTop = st;
     toast('已加入：' + c.name);
@@ -53924,7 +54127,9 @@ var UI = {
   deckEditorRemove: function deckEditorRemove(cid) {
     var g = $('deGrid'),
       st = g ? g.scrollTop : 0;
-    var deck = SAVE.decks[SAVE.activeDeck];
+    var ctx = UI._deckEditCtx === 'ai' ? 'ai' : 'p';
+    var edIdx = ctx === 'ai' ? (UI._aiEditIdx || 0) : (SAVE.activeDeck || 0);
+    var deck = ctx === 'ai' ? SAVE.aiDecks[edIdx] : SAVE.decks[edIdx];
     if (!deck) return;
     ensureDeck(deck);
     var i = deck.ids.lastIndexOf(cid);
@@ -53932,13 +54137,14 @@ var UI = {
     deck.ids.splice(i, 1);
     persist();
     Shell.render();
-    this.deckEditor(SAVE.activeDeck);
+    this.deckEditor(edIdx, ctx);
     var g2 = $('deGrid');
     if (g2) g2.scrollTop = st;
     toast('已移除 1 张：' + safeCardName(cid));
   },
   closeDeckEditor: function closeDeckEditor() {
     UI._deckEditFrom = null;
+    UI._deckEditCtx = 'p';
     try {
       UI._mobDeckHide();
     } catch (e) {}
@@ -53989,9 +54195,14 @@ var UI = {
     this.settings();
     toast(v ? 'MCTS 作弊（透明信息）：开 · AI 直接读取真实手牌与牌库搜索' : 'MCTS 作弊（透明信息）：关 · AI 仅根据公开信息推测手牌', 3200);
   },
-  officialImportDialog: function officialImportDialog(backToPlay) {
-    UI._ofcBackToPlay = !!backToPlay;
-    UI.overlay("<div class=\"panel match-box\" style=\"width:700px\">\n      <h2>" + (backToPlay ? '导 入 人 机 卡 组' : '导 入 卡 组 代 码') + "</h2>\n      <div class=\"small muted\" style=\"text-align:center;line-height:1.7\">\n        " + (backToPlay ? '导入成功后会自动回到开始界面并选中该卡组，可直接用于人机对练。<br>' : '') + "粘贴以 <b>%%</b> 开头的卡组导入代码（社区通用格式），即可导入为新卡组。<br>\n        支持 1/2/3/4 张分组、1–9/a/0 国家编号、无盟军（主盟同码或单字符头）与段末 z；也可直接粘贴含该代码的分享文本或链接。<br>\n        代码不含总部时，导入会自动补上主国总部。\n      </div>\n      <textarea class=\"net-ta\" id=\"ofcCode\" placeholder=\"例如：%%57|fNbEj4d8cDj2fGcxbx;cKbwcWczcFdacr;bncVbIgW;5l\"></textarea>\n      <div class=\"center\" style=\"gap:10px;margin-top:12px\">\n        <button class=\"btn gold\" onclick=\"UI.officialImportConfirm()\">导 入 卡 组</button>\n        <button class=\"btn sm\" onclick=\"UI.officialImportPaste()\">从剪贴板粘贴</button>\n        <button class=\"btn sm\" onclick=\"UI.closeOverlay()\">取 消</button>\n      </div>\n      <div class=\"small\" id=\"ofcMsg\" style=\"margin-top:10px;min-height:18px;text-align:center;color:#e4b27a\"></div>\n      <div class=\"small muted\" style=\"text-align:center;line-height:1.7;margin-top:6px\">\n        本地卡库未收录的卡牌会被跳过并提示；导入后可在卡组编辑里手动补齐。\n      </div>\n    </div>");
+  officialImportDialog: function officialImportDialog(backToPlay, target) {
+    var t = target === 'ai' ? 'ai' : target === 'p' ? 'p' : UI._deckEditCtx === 'ai' ? 'ai' : 'p';
+    var isAI = t === 'ai';
+    UI._ofcTarget = t;
+    UI._ofcBackToPlay = !!backToPlay && !isAI;
+    var head = isAI ? '导 入 AI 使 用 卡 组 代 码' : backToPlay ? '导 入 人 机 卡 组' : '导 入 卡 组 代 码';
+    var note = isAI ? '导入成功后会自动加入「AI使用卡组」列表并选中该卡组，可指定或随机用于对战。<br>' : backToPlay ? '导入成功后会自动回到开始界面并选中该卡组，可直接用于人机对练。<br>' : '';
+    UI.overlay("<div class=\"panel match-box\" style=\"width:700px\">\n      <h2>" + head + "</h2>\n      <div class=\"small muted\" style=\"text-align:center;line-height:1.7\">\n        " + note + "粘贴以 <b>%%</b> 开头的卡组导入代码（社区通用格式），即可导入为新卡组。<br>\n        支持 1/2/3/4 张分组、1–9/a/0 国家编号、无盟军（主盟同码或单字符头）与段末 z；也可直接粘贴含该代码的分享文本或链接。<br>\n        代码不含总部时，导入会自动补上主国总部。\n      </div>\n      <textarea class=\"net-ta\" id=\"ofcCode\" placeholder=\"例如：%%57|fNbEj4d8cDj2fGcxbx;cKbwcWczcFdacr;bncVbIgW;5l\"></textarea>\n      <div class=\"center\" style=\"gap:10px;margin-top:12px\">\n        <button class=\"btn gold\" onclick=\"UI.officialImportConfirm()\">导 入 卡 组</button>\n        <button class=\"btn sm\" onclick=\"UI.officialImportPaste()\">从剪贴板粘贴</button>\n        <button class=\"btn sm\" onclick=\"UI.closeOverlay()\">取 消</button>\n      </div>\n      <div class=\"small\" id=\"ofcMsg\" style=\"margin-top:10px;min-height:18px;text-align:center;color:#e4b27a\"></div>\n      <div class=\"small muted\" style=\"text-align:center;line-height:1.7;margin-top:6px\">\n        本地卡库未收录的卡牌会被跳过并提示；导入后可在卡组编辑里手动补齐。\n      </div>\n    </div>");
   },
   officialImportPaste: function officialImportPaste() {
     try {
@@ -54011,12 +54222,21 @@ var UI = {
   officialImportConfirm: function officialImportConfirm() {
     var el = $('ofcCode');
     var txt = el ? el.value : '';
-    var res = UI.importOfficialDeck(txt);
+    var res = UI.importOfficialDeck(txt, UI._ofcTarget || 'p');
     if (res && res.ok) {
       try {
+        var t = UI._ofcTarget || 'p';
+        var bp = UI._ofcBackToPlay;
         UI.closeOverlay();
-        if (UI._ofcBackToPlay) {
-          UI._ofcBackToPlay = false;
+        UI._ofcBackToPlay = false;
+        UI._ofcTarget = '';
+        if (t === 'ai') {
+          Shell.cardsView = 'ai';
+          Shell.tabCur = 'decks';
+          Shell.page = 'cards';
+          if (res.deckIndex != null) Shell.aiDeckIdx = res.deckIndex;
+          Shell.render();
+        } else if (bp) {
           Shell.page = 'play';
           Shell.render();
         } else {
@@ -54031,7 +54251,7 @@ var UI = {
     return res;
   },
   officialExportDialog: function officialExportDialog() {
-    var deck = SAVE.decks[SAVE.activeDeck];
+    var deck = UI._deckEditDeck() || SAVE.decks[SAVE.activeDeck];
     if (!deck) {
       toast('没有可导出的卡组');
       return {
@@ -54056,15 +54276,17 @@ var UI = {
     }
     UI.copyText(code, true);
   },
-  importOfficialDeck: function importOfficialDeck(text) {
+  importOfficialDeck: function importOfficialDeck(text, target) {
+    var t = target === 'ai' ? 'ai' : 'p';
+    var arr = t === 'ai' ? aiDeckPoolEnsure() : SAVE.decks;
     var res = parseOfficialDeckCode(text);
     if (!res.ok) {
       toast(res.error, 3000);
       return res;
     }
-    if (SAVE.decks.length >= RULES.DECK_MAX) {
+    if (arr.length >= RULES.DECK_MAX) {
       res.ok = false;
-      res.error = '卡组数量已达上限 ' + RULES.DECK_MAX + ' 套，请先删除不用的卡组';
+      res.error = (t === 'ai' ? 'AI 卡组' : '卡组') + '数量已达上限 ' + RULES.DECK_MAX + ' 套，请先删除不用的卡组';
       toast(res.error, 3000);
       return res;
     }
@@ -54077,14 +54299,20 @@ var UI = {
       ally: res.ally || res.main,
       ids: res.ids.slice()
     };
-    SAVE.decks.push(deck);
-    SAVE.activeDeck = SAVE.decks.length - 1;
-    if (typeof Shell !== 'undefined' && Shell.deckIdx !== undefined) Shell.deckIdx = SAVE.activeDeck;
+    arr.push(deck);
+    if (t === 'ai') {
+      var ni = arr.length - 1;
+      if (typeof Shell !== 'undefined') Shell.aiDeckIdx = ni;
+      res.deckIndex = ni;
+    } else {
+      SAVE.activeDeck = arr.length - 1;
+      if (typeof Shell !== 'undefined' && Shell.deckIdx !== undefined) Shell.deckIdx = SAVE.activeDeck;
+      res.deckIndex = SAVE.activeDeck;
+    }
     persist();
     res.deck = deck;
-    res.deckIndex = SAVE.activeDeck;
     res.info = deckInfo(deck);
-    var msg = '已导入卡组：' + deck.name + '（' + res.cardIds.length + ' 张 + 总部）';
+    var msg = (t === 'ai' ? '已导入AI卡组：' : '已导入卡组：') + deck.name + '（' + res.cardIds.length + ' 张 + 总部）';
     if (res.missing.length) {
       var ex = res.missing.slice(0, 3).map(function (x) {
         return x.code + ' ' + x.name;
@@ -54096,7 +54324,9 @@ var UI = {
     toast(msg, 4600);
     return res;
   },
-  importPreset: function importPreset(key) {
+  importPreset: function importPreset(key, target) {
+    var t = target === 'ai' ? 'ai' : target === 'p' ? 'p' : UI._presetTarget === 'ai' ? 'ai' : 'p';
+    var arr = t === 'ai' ? aiDeckPoolEnsure() : SAVE.decks;
     var p = typeof PRESET_DECKS !== 'undefined' ? PRESET_DECKS.find(function (d) {
       return d.key === key;
     }) : null;
@@ -54108,81 +54338,107 @@ var UI = {
       toast('内置卡组数据异常');
       return;
     }
-    if (SAVE.decks.length >= RULES.DECK_MAX) {
-      toast('卡组数量已达上限 ' + RULES.DECK_MAX + ' 套，请先删除不用的卡组', 2600);
+    if (arr.length >= RULES.DECK_MAX) {
+      toast((t === 'ai' ? 'AI 卡组' : '卡组') + '数量已达上限 ' + RULES.DECK_MAX + ' 套，请先删除不用的卡组', 2600);
       return;
     }
-    SAVE.decks.push({
+    arr.push({
       name: p.name,
       main: p.main,
       ally: p.ally,
       key: p.key,
       ids: p.ids.slice()
     });
-    SAVE.activeDeck = SAVE.decks.length - 1;
-    if (typeof Shell !== 'undefined' && Shell.deckIdx !== undefined) Shell.deckIdx = SAVE.activeDeck;
+    if (t === 'ai') {
+      Shell.aiDeckIdx = arr.length - 1;
+      Shell.cardsView = 'ai';
+      Shell.tabCur = 'decks';
+      Shell.page = 'cards';
+    } else {
+      SAVE.activeDeck = arr.length - 1;
+      if (typeof Shell !== 'undefined' && Shell.deckIdx !== undefined) Shell.deckIdx = SAVE.activeDeck;
+    }
     persist();
+    UI._presetTarget = 'p';
     this.closeOverlay();
     try {
       Shell.render();
     } catch (e) {}
-    toast('已导入内置卡组：' + p.name + '（' + NATIONS[p.main].name + ' / ' + NATIONS[p.ally].name + '）', 2600);
+    toast((t === 'ai' ? '已导入AI内置卡组：' : '已导入内置卡组：') + p.name + '（' + NATIONS[p.main].name + ' / ' + NATIONS[p.ally].name + '）', 2600);
   },
-  presetDecks: function presetDecks() {
+  presetDecks: function presetDecks(target) {
+    UI._presetTarget = target === 'ai' ? 'ai' : 'p';
+    var isAI = UI._presetTarget === 'ai';
     var tiers = {
       rookie: '入门',
       soldier: '进阶',
       veteran: '老练'
     };
-    UI.overlay("<div class=\"panel de-panel\" style=\"height:auto;max-height:760px;width:900px\">\n      <div class=\"de-head\"><div><div class=\"de-title\">内 置 卡 组</div>\n        <div class=\"de-meta\">10 套经典风格主题卡组 · 全部 40 张合法 · 点击导入后可继续编辑</div></div>\n        <div class=\"de-close\" onclick=\"UI.closeOverlay()\">✕</div></div>\n      <div class=\"de-grid\" id=\"presetGrid\" style=\"grid-template-columns:repeat(auto-fill,minmax(180px,1fr));grid-auto-rows:auto;height:auto;max-height:600px;padding:14px\">\n        ".concat(PRESET_DECKS.map(function (p) {
+    UI.overlay("<div class=\"panel de-panel\" style=\"height:auto;max-height:760px;width:900px\">\n      <div class=\"de-head\"><div><div class=\"de-title\">内 置 卡 组</div>\n        <div class=\"de-meta\">" + (isAI ? '导入到「AI使用卡组」 · ' : '') + "10 套经典风格主题卡组 · 全部 40 张合法 · 点击导入后可继续编辑</div></div>\n        <div class=\"de-close\" onclick=\"UI.closeOverlay()\">✕</div></div>\n      <div class=\"de-grid\" id=\"presetGrid\" style=\"grid-template-columns:repeat(auto-fill,minmax(180px,1fr));grid-auto-rows:auto;height:auto;max-height:600px;padding:14px\">\n        ".concat(PRESET_DECKS.map(function (p) {
       return "<div class=\"preset-card\" onclick=\"UI.importPreset('".concat(p.key, "')\">\n          <div class=\"pc-flag\">").concat(natEmblemInline(p.main, 34)).concat(natEmblemInline(p.ally, 26), "</div>\n          <div class=\"pc-name\">").concat(escAttr(p.name), "</div>\n          <div class=\"pc-tier\">").concat(tiers[p.tier] || p.tier, " · 均费 ").concat(p.avgCost, "</div>\n          <div class=\"pc-desc\">").concat(escAttr(p.desc || ''), "</div>\n          <div class=\"pc-btn\">导 入</div>\n        </div>");
     }).join(''), "\n      </div>\n    </div>"));
   },
-  deckDeleteConfirm: function deckDeleteConfirm(idx) {
-    if (idx === undefined || idx === null) idx = SAVE.activeDeck || 0;
-    var d = SAVE.decks[idx];
+  deckDeleteConfirm: function deckDeleteConfirm(idx, target) {
+    var t = target === 'ai' ? 'ai' : target === 'p' ? 'p' : UI._deckEditCtx === 'ai' ? 'ai' : 'p';
+    var arr = t === 'ai' ? aiDeckPoolEnsure() : SAVE.decks;
+    if (idx === undefined || idx === null) idx = t === 'ai' ? (Shell.aiDeckIdx || 0) : (SAVE.activeDeck || 0);
+    var d = arr[idx];
     if (!d) {
       toast('卡组不存在');
       return false;
     }
-    if (SAVE.decks.length <= 1) {
-      toast('至少保留一套卡组，无法删除', 2600);
+    if (arr.length <= 1) {
+      toast(t === 'ai' ? '至少保留一套AI卡组，无法删除' : '至少保留一套卡组，无法删除', 2600);
       return false;
     }
-    var back = UI._deckEditFrom != null ? "UI.deckEditor(".concat(UI._deckEditFrom, ")") : 'UI.closeOverlay();Shell.render()';
-    UI.overlay("<div class=\"panel match-box\"><h2>删 除 卡 组</h2>\n      <div class=\"ink\" style=\"line-height:1.9\">确定删除卡组「".concat(escAttr(d.name || '未命名卡组'), "」吗？<br>\n      <span class=\"muted\">删除后无法恢复；只会删掉这套卡组，不影响收藏卡牌。</span></div>\n      <div class=\"divider\" style=\"width:100%\"></div>\n      <div class=\"center\" style=\"gap:12px\">\n        <button class=\"btn sm red\" onclick=\"UI.deckDelete(").concat(idx, ")\">确认删除</button>\n        <button class=\"btn sm\" onclick=\"").concat(back, "\">取 消</button>\n      </div></div>"));
+    UI._deleteTarget = t;
+    var back = UI._deckEditFrom != null ? (t === 'ai' ? "UI.aiDeckEditor(".concat(UI._deckEditFrom, ")") : "UI.deckEditor(".concat(UI._deckEditFrom, ")")) : 'UI.closeOverlay();Shell.render()';
+    UI.overlay("<div class=\"panel match-box\"><h2>删 除 " + (t === 'ai' ? 'AI ' : '') + "卡 组</h2>\n      <div class=\"ink\" style=\"line-height:1.9\">确定删除" + (t === 'ai' ? 'AI ' : '') + "卡组「".concat(escAttr(d.name || '未命名卡组'), "」吗？<br>\n      <span class=\"muted\">删除后无法恢复；只会删掉这套卡组，不影响收藏卡牌。</span></div>\n      <div class=\"divider\" style=\"width:100%\"></div>\n      <div class=\"center\" style=\"gap:12px\">\n        <button class=\"btn sm red\" onclick=\"UI.deckDelete(").concat(idx, ")\">确认删除</button>\n        <button class=\"btn sm\" onclick=\"").concat(back, "\">取 消</button>\n      </div></div>"));
     return true;
   },
-  deckDelete: function deckDelete(idx) {
-    if (idx === undefined || idx === null) idx = SAVE.activeDeck || 0;
-    if (SAVE.decks.length <= 1) {
-      toast('至少保留一套卡组，无法删除', 2600);
+  deckDelete: function deckDelete(idx, target) {
+    var t = target === 'ai' ? 'ai' : target === 'p' ? 'p' : UI._deleteTarget === 'ai' ? 'ai' : UI._deckEditCtx === 'ai' ? 'ai' : 'p';
+    var arr = t === 'ai' ? aiDeckPoolEnsure() : SAVE.decks;
+    if (idx === undefined || idx === null) idx = t === 'ai' ? (Shell.aiDeckIdx || 0) : (SAVE.activeDeck || 0);
+    if (arr.length <= 1) {
+      toast(t === 'ai' ? '至少保留一套AI卡组，无法删除' : '至少保留一套卡组，无法删除', 2600);
       return false;
     }
-    var d = SAVE.decks[idx];
+    var d = arr[idx];
     if (!d) {
       toast('卡组不存在');
       return false;
     }
     var name = d.name || '未命名卡组';
-    SAVE.decks.splice(idx, 1);
-    if (SAVE.activeDeck > idx) SAVE.activeDeck--;
-    if (SAVE.activeDeck >= SAVE.decks.length) SAVE.activeDeck = SAVE.decks.length - 1;
-    if (typeof Shell !== 'undefined' && Shell.deckIdx !== undefined) {
-      if (Shell.deckIdx > idx) Shell.deckIdx--;
-      if (Shell.deckIdx >= SAVE.decks.length) Shell.deckIdx = SAVE.decks.length - 1;
+    arr.splice(idx, 1);
+    if (t === 'ai') {
+      if (SAVE.aiDeckChoice === idx) SAVE.aiDeckChoice = -1;
+      else if (SAVE.aiDeckChoice > idx) SAVE.aiDeckChoice--;
+      if (Shell.aiDeckIdx > idx) Shell.aiDeckIdx--;
+      if (Shell.aiDeckIdx >= arr.length) Shell.aiDeckIdx = arr.length - 1;
+      if (Shell.aiDeckIdx < 0) Shell.aiDeckIdx = 0;
+    } else {
+      if (SAVE.activeDeck > idx) SAVE.activeDeck--;
+      if (SAVE.activeDeck >= SAVE.decks.length) SAVE.activeDeck = SAVE.decks.length - 1;
+      if (typeof Shell !== 'undefined' && Shell.deckIdx !== undefined) {
+        if (Shell.deckIdx > idx) Shell.deckIdx--;
+        if (Shell.deckIdx >= SAVE.decks.length) Shell.deckIdx = SAVE.decks.length - 1;
+      }
     }
     UI._deckEditFrom = null;
+    UI._deleteTarget = null;
+    UI._deckEditCtx = 'p';
     try {
       if (UI._mobDeckHide) UI._mobDeckHide();
     } catch (e) {}
     persist();
     UI.closeOverlay();
     Shell.render();
-    toast('已删除卡组：' + name, 2400);
+    toast((t === 'ai' ? '已删除AI卡组：' : '已删除卡组：') + name, 2400);
     return true;
   },
-  newDeck: function newDeck() {
+  newDeck: function newDeck(target) {
+    UI._newDeckTarget = target === 'ai' ? 'ai' : 'p';
     var mains = Object.keys(NATIONS).filter(function (n) {
       return NATIONS[n].main;
     });
@@ -54199,23 +54455,33 @@ var UI = {
     }).join(''), "</div>\n      <button class=\"btn sm\" style=\"margin-top:26px\" onclick=\"UI.closeOverlay()\">取 消</button>\n    </div>"));
   },
   newDeckMake: function newDeckMake(main, ally) {
-    if (SAVE.decks.length >= RULES.DECK_MAX) {
-      toast('卡组数量已达上限 ' + RULES.DECK_MAX + ' 套', 2400);
+    var t = UI._newDeckTarget === 'ai' ? 'ai' : 'p';
+    var arr = t === 'ai' ? aiDeckPoolEnsure() : SAVE.decks;
+    if (arr.length >= RULES.DECK_MAX) {
+      toast((t === 'ai' ? 'AI 卡组' : '卡组') + '数量已达上限 ' + RULES.DECK_MAX + ' 套', 2400);
       return;
     }
-    SAVE.decks.push({
-      name: NATIONS[main].name + '卡组 ' + (SAVE.decks.length + 1),
+    arr.push({
+      name: (t === 'ai' ? 'AI · ' : '') + NATIONS[main].name + '卡组 ' + (arr.length + 1),
       main: main,
       ally: ally,
       ids: null
     });
-    SAVE.activeDeck = SAVE.decks.length - 1;
-    ensureDeck(SAVE.decks[SAVE.activeDeck]);
-    Shell.deckIdx = SAVE.activeDeck;
+    var ni = arr.length - 1;
+    ensureDeck(arr[ni]);
+    if (t === 'ai') {
+      Shell.aiDeckIdx = ni;
+      Shell.cardsView = 'ai';
+      Shell.tabCur = 'decks';
+    } else {
+      SAVE.activeDeck = ni;
+      Shell.deckIdx = ni;
+    }
+    UI._newDeckTarget = 'p';
     persist();
     UI.closeOverlay();
-    Shell.go('cards');
-    toast('已创建 ' + NATIONS[main].name + ' / ' + NATIONS[ally].name + ' 卡组');
+    if (t === 'ai') { Shell.page = 'cards'; Shell.render(); } else Shell.go('cards');
+    toast((t === 'ai' ? '已创建 AI 卡组 ' : '已创建 ') + NATIONS[main].name + ' / ' + NATIONS[ally].name + ' 卡组');
   },
   storeItem: function storeItem(kind) {
     var items = {
